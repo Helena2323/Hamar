@@ -19,3 +19,16 @@
 - Salvesta kontrollitud muudatused GitHubi projekti omaniku nõusolekul.
 - Uuenda tööetapi lõpus HANDOFF.md faili, dokumenteerides tehtud muudatused, kontrollid ja järgmised sammud.
 - Selgita tehtut lühidalt ja arusaadavalt eesti keeles.
+
+## GitHubi arendusprotsess
+
+- Enne töö alustamist vaata üle GitHubi avatud ja suletud issue'd ning kontrolli, et sama ülesande issue't juba pole.
+- Enne iga uue arendusülesande alustamist loo GitHubi issue. Lisa issue'le konkreetsed ja kontrollitavad vastuvõtukriteeriumid.
+- Mittebugidega seotud issue pealkiri järgi Connextra formaati: „As a [who], I want [what], so that [why]” (kes soovib, mida soovib ja miks).
+- Bug-issue kirjelda vea kordamise sammud, oodatud tulemus, tegelik tulemus ja töökeskkond ning lisa issue'le `bug` märgis.
+- Loo iga issue jaoks eraldi tööharu. Enne haru loomist kontrolli, et tööpuu on puhas ja `main` on GitHubiga sünkroonis; saada tööharu GitHubi ning seadista upstream-ühendus.
+- Viita kohalike commit'ide sõnumites issue numbrile. Push'i tööharu GitHubi pärast muudatuste kontrollimist ja projekti omaniku nõusolekul.
+- Enne liitmist käivita muudatustele sobivad testid ning kontrolli iga issue vastuvõtukriteeriumi täitmist. Dokumenteeri tegelikud kontrollitulemused.
+- Liida muudatused `main`-harusse ainult squash-merge'iga ja ainult pärast kasutaja selgesõnalist kinnitust.
+- Pärast edukat ühendamist sulge seotud issue. Lülitu `main`-harule ning kustuta tööharu nii kohalikust Gitist kui ka GitHubist.
+- Töö lõpetamisel kontrolli, et kohalik `main` ja GitHubi `main` viitavad samale commit'ile ning tööpuu on puhas.
