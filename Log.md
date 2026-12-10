@@ -287,3 +287,12 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Kontroll: kasutaja edastatud tulemuse järgi kontrolliti veeru tüüpi ja UNIQUE-piirangut pärast muudatust.
 - Tulemus ja piirangud: tooteid andmebaasi ei lisatud; veebilehe koodi ega turvaseadeid selles etapis ei muudetud. Tulemused on kasutaja edastatud, neid siin iseseisvalt Supabase'is ei kontrollitud.
 - Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
+
+## 10.12.2026 – Kolme näidistoote lisamine ja anonüümse nähtavuse kontroll
+
+- Eesmärk: dokumenteerida kolme näidistoote lisamise tulemus ning anonüümse külastaja lugemisõiguse kontroll.
+- Lisamine (kasutaja edastatud): `id` 1, `toote_kood` `jaatis`, `hind` 2490 senti; `id` 2, `toote_kood` `latte`, `hind` 2990 senti; `id` 3, `toote_kood` `roos`, `hind` 1990 senti. Kõigi ridade `avaldatud` on `false` ja `laoseis` 0. INSERT-päring tagastas kolm lisatud rida.
+- Anonüümne kontroll (kasutaja edastatud): `SELECT COUNT(*)` tulemus oli 0 nähtavat toodet.
+- Tõlgendus ja piirangud: kõik lisatud tooted on avaldamata, mistõttu tulemus ei kontrolli avaldatud toodete nähtavust. RLS-i täielikku testimist ei märgita lõpetatuks; anonüümse päringu 0 tulemusest üksi ei saa järeldada, kas avaldatud toodete lugemise poliitika toimib või takistab kuvamist.
+- Muudatused: assistent ei muutnud veebilehe koodi, Supabase'i andmeid ega turvareegleid; kolm toodet lisas andmebaasi kasutaja.
+- Järgmine samm: kontrollida RLS-reegleid ning anonüümse külastaja avaldatud toote lugemist enne veebilehe ühendamist. Avaldamiseks või turvareeglite muutmiseks küsida eraldi kinnitus.

@@ -207,10 +207,9 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 
 ## Järgmised sammud
 
-1. Sobitada kolm olemasolevat näidistoodet `public.tooted` tabeli struktuuriga ja kontrollida hindade vormingut (`numeric`), säilitades ostukorvi olemasolevad toote-ID-d.
-2. Enne toodete lisamist kinnitada sobivad õigused ja RLS-i toimimine; selle kontrolli käigus andmeid ei lisatud.
-3. Ühendada poe tooted Supabase'i andmetega, säilitades ostukorvi ja kujunduse.
-4. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
+1. Kontrollida anonüümse lugemise RLS-reegleid ja avaldatud toote nähtavust; vajadusel küsida enne turvareeglite muutmist eraldi kinnitus.
+2. Ühendada poe tooted Supabase'i andmetega, säilitades olemasolevad ostukorvi ID-d, sentides hinnad, kujunduse ja ostukorvi funktsioonid.
+3. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
 
 ## Viimane seis – 10.12.2026
 
@@ -227,3 +226,10 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Kasutaja edastatud kontrolli järgi kontrolliti pärast muudatust veeru tüüpi ja UNIQUE-piirangut.
 - Tooteid andmebaasi ei lisatud; veebilehe koodi ega turvaseadeid selles etapis ei muudetud.
 - Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
+
+## Kolme näidistoote lisamine ja anonüümse nähtavuse kontroll – 10.12.2026
+
+- Kasutaja edastatud INSERT-tulemuse järgi lisati tabelisse kolm toodet: `id` 1 / `jaatis` / 2490 senti, `id` 2 / `latte` / 2990 senti ja `id` 3 / `roos` / 1990 senti. Kõigil on `avaldatud = false` ja `laoseis = 0`; päring tagastas kolm lisatud rida.
+- Anonüümse külastaja õigustes tehtud `SELECT COUNT(*)` tulemus oli 0 nähtavat rida.
+- Kuna kõik kolm toodet on avaldamata, ei kinnita see tulemus avaldatud toote nähtavust ega tõenda üksi, kas RLS lubab anonüümset lugemist avaldatud toodetest. RLS-i tingimuste täielik kontroll ja avaldatud toote test on pooleli.
+- Järgmine samm: kontrollida RLS-reegleid ning anonüümse külastaja avaldatud toote lugemist enne veebilehe ühendamist; avaldamiseks või turvareeglite muutmiseks küsida eraldi kinnitus.
