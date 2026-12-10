@@ -278,3 +278,12 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Piirangud: võtmeid ega andmebaasi seadeid ei muudetud, andmebaasi ei kirjutatud ning veebilehe koodi, kujundust ega ostukorvi ei muudetud. Tulemused dokumenteeriti `SECURITY-REVIEW.md`, `Log.md` ja `HANDOFF.md` failides; saladusi ega võtmeväärtusi ei lisatud.
 - Dokumentatsioonikontroll: issue #3 seitse vastuvõtukriteeriumi kontrolliti; `git diff --check` läbis ning muudetud dokumentidest ei leitud tuntud võtme- ega tokenivormingutele vastavaid väärtusi.
 - Järgmised sammud: sobitada kolm olemasolevat näidistoodet tabeli struktuuriga, kontrollida hindade vormingut ja säilitada ostukorvi olemasolevad toote-ID-d.
+
+## 10.12.2026 – `toote_kood` veeru lisamine
+
+- Eesmärk: dokumenteerida `public.tooted` tabelisse stabiilse tootekoodi veeru lisamine.
+- Enne muudatust: kasutaja edastatud kontrolli järgi oli tabel tühi ja `toote_kood` veerg puudus.
+- Muudatus: kasutaja lisas `toote_kood` veeru tüübiga `text`, lubades `NULL` väärtusi, ning unikaalsuspiirangu `tooted_toote_kood_key`.
+- Kontroll: kasutaja edastatud tulemuse järgi kontrolliti veeru tüüpi ja UNIQUE-piirangut pärast muudatust.
+- Tulemus ja piirangud: tooteid andmebaasi ei lisatud; veebilehe koodi ega turvaseadeid selles etapis ei muudetud. Tulemused on kasutaja edastatud, neid siin iseseisvalt Supabase'is ei kontrollitud.
+- Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.

@@ -218,4 +218,12 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Kasutaja edastatud ainult lugemiseks SQL-päringute järgi oli `public.tooted` tabelis 9 veergu: `id` (`bigint`, NOT NULL, vaikeväärtus puudub), `created_at` (`timestamp with time zone`, NOT NULL, `now()`), `nimi` (`text`, NOT NULL), `kirjeldus` (`text`, NULL), `hind` (`numeric`, NOT NULL), `pildi_url` (`text`, NULL), `avaldatud` (`boolean`, NOT NULL, `false`), `laoseis` (`integer`, NOT NULL, `0`) ja `updated_at` (`timestamp with time zone`, NULL, `now()`).
 - Piirangute kontroll leidis ühe piirangu: `tooted_pkey` – `PRIMARY KEY (id)`.
 - Kontrolli käigus ei muudetud API-võtmeid, andmebaasi seadeid ega andmeid; veebilehe koodi, kujundust ja ostukorvi ei muudetud.
-- Järgmine samm: sobitada kolm olemasolevat näidistoodet tabeli struktuuriga, kontrollida hindade vormingut ning säilitada ostukorvi olemasolevad toote-ID-d.
+- Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
+
+## `toote_kood` veeru lisamine – 10.12.2026
+
+- Kasutaja edastatud tulemuse järgi kontrolliti enne muudatust, et `public.tooted` tabel oli tühi ja `toote_kood` veerg puudus.
+- Lisati `toote_kood` veerg tüübiga `text`, lubades `NULL` väärtusi, ning unikaalsuspiirang `tooted_toote_kood_key`.
+- Kasutaja edastatud kontrolli järgi kontrolliti pärast muudatust veeru tüüpi ja UNIQUE-piirangut.
+- Tooteid andmebaasi ei lisatud; veebilehe koodi ega turvaseadeid selles etapis ei muudetud.
+- Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
