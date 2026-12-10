@@ -207,8 +207,15 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 
 ## Järgmised sammud
 
-1. Alustada Supabase'i Dashboardis aktiivsete **Secret API keys** võtmete kontrollimisest; võtmeväärtusi ei kopeerita ega jagata ning võtmeid ei muudeta.
-2. Kontrollida `public.tooted` tabeli veerud, andmetüübid, vaikeväärtused ja piirangud. Selleks on koostatud ainult lugemiseks SQL-päring, kuid seda pole veel käivitatud.
-3. Valmistada ette kolme näidistoote turvaline lisamine Supabase'i; enne tehingut kinnitada skeem ja õigused.
-4. Ühendada poe tooted Supabase'i andmetega, säilitades olemasoleva ostukorvi, toote-ID-d ja kujunduse.
-5. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
+1. Sobitada kolm olemasolevat näidistoodet `public.tooted` tabeli struktuuriga ja kontrollida hindade vormingut (`numeric`), säilitades ostukorvi olemasolevad toote-ID-d.
+2. Enne toodete lisamist kinnitada sobivad õigused ja RLS-i toimimine; selle kontrolli käigus andmeid ei lisatud.
+3. Ühendada poe tooted Supabase'i andmetega, säilitades ostukorvi ja kujunduse.
+4. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
+
+## Viimane seis – 10.12.2026
+
+- Supabase Dashboardi **Secret API keys** jaotises kuvati „No secret API keys found“. See kinnitab, et kontrollimise ajal ei olnud loendis aktiivseid uusi secret-tüüpi API-võtmeid. Ajaloolise võtme täpne tühistamise aeg ja seos varem leitud võtmega jäävad kinnitamata.
+- Kasutaja edastatud ainult lugemiseks SQL-päringute järgi oli `public.tooted` tabelis 9 veergu: `id` (`bigint`, NOT NULL, vaikeväärtus puudub), `created_at` (`timestamp with time zone`, NOT NULL, `now()`), `nimi` (`text`, NOT NULL), `kirjeldus` (`text`, NULL), `hind` (`numeric`, NOT NULL), `pildi_url` (`text`, NULL), `avaldatud` (`boolean`, NOT NULL, `false`), `laoseis` (`integer`, NOT NULL, `0`) ja `updated_at` (`timestamp with time zone`, NULL, `now()`).
+- Piirangute kontroll leidis ühe piirangu: `tooted_pkey` – `PRIMARY KEY (id)`.
+- Kontrolli käigus ei muudetud API-võtmeid, andmebaasi seadeid ega andmeid; veebilehe koodi, kujundust ja ostukorvi ei muudetud.
+- Järgmine samm: sobitada kolm olemasolevat näidistoodet tabeli struktuuriga, kontrollida hindade vormingut ning säilitada ostukorvi olemasolevad toote-ID-d.

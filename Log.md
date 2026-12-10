@@ -269,3 +269,12 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Tegevused: lisati `SECURITY-REVIEW.md`, milles on eristatud ajaloolise `sb_secret_` võtme risk, administraatori kliendipoolse rollikontrolli piirang, `public.tooted` RLS-i kontrollimata tingimused ning tulevase e-poe kliendipoolse ostukorvi risk. Aruandesse lisati ka kontrollitud kaitsemeetmed ja kontrollimata asjaolud.
 - Kontroll: vaadati üle AGENTS.md juhised, tööpuu ning aruande koodiviited. Koodi, Supabase'i seadeid ega võtmeid ei muudetud; võtme väärtust aruandesse ei lisatud.
 - Tulemus: dokumentatsioon koondab varasema kontrolli tõendid ja piirangud; järgmine töö algab endiselt aktiivsete Secret API keys kontrolliga Supabase'i Dashboardis.
+
+## 10.12.2026 – Supabase'i võtmete ja toodete tabeli struktuuri kontroll
+
+- Eesmärk: dokumenteerida Supabase'i API-võtmete loendi kontroll ning `public.tooted` tabeli skeem.
+- API-võtmed: kasutaja edastatud Dashboardi tulemuse järgi kuvati **Secret API keys** jaotises „No secret API keys found“. Kontroll kinnitab, et sel ajal ei olnud loendis aktiivseid uusi secret-tüüpi API-võtmeid; ajaloolise võtme täpne tühistamise aeg ja seos varem leitud võtmega jäävad kinnitamata.
+- Tabeli skeem: kasutaja edastatud ainult lugemiseks SQL-päringute järgi on veerud `id` (`bigint`, NOT NULL, vaikeväärtus puudub), `created_at` (`timestamp with time zone`, NOT NULL, `now()`), `nimi` (`text`, NOT NULL), `kirjeldus` (`text`, NULL), `hind` (`numeric`, NOT NULL), `pildi_url` (`text`, NULL), `avaldatud` (`boolean`, NOT NULL, `false`), `laoseis` (`integer`, NOT NULL, `0`) ja `updated_at` (`timestamp with time zone`, NULL, `now()`). Piirangute kontroll leidis `tooted_pkey` – `PRIMARY KEY (id)`.
+- Piirangud: võtmeid ega andmebaasi seadeid ei muudetud, andmebaasi ei kirjutatud ning veebilehe koodi, kujundust ega ostukorvi ei muudetud. Tulemused dokumenteeriti `SECURITY-REVIEW.md`, `Log.md` ja `HANDOFF.md` failides; saladusi ega võtmeväärtusi ei lisatud.
+- Dokumentatsioonikontroll: issue #3 seitse vastuvõtukriteeriumi kontrolliti; `git diff --check` läbis ning muudetud dokumentidest ei leitud tuntud võtme- ega tokenivormingutele vastavaid väärtusi.
+- Järgmised sammud: sobitada kolm olemasolevat näidistoodet tabeli struktuuriga, kontrollida hindade vormingut ja säilitada ostukorvi olemasolevad toote-ID-d.

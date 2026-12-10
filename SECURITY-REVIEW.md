@@ -1,7 +1,8 @@
 # HÄMAR – turvaülevaate kokkuvõte
 
 **Kuupäev:** 27.11.2026
-**Ulatus:** projekti failid ja kontrollimise ajal kättesaadav kohalik Giti ajalugu; Supabase'i tegelik konfiguratsioon ja andmebaas ei olnud selle aruande koostamisel iseseisvalt kontrollitavad.
+**Täiendatud:** 10.12.2026
+**Ulatus:** projekti failid ja kontrollimise ajal kättesaadav kohalik Giti ajalugu; 10.12.2026 Supabase'i kontrollid on dokumenteeritud kasutaja edastatud tulemustena, mitte iseseisvalt kinnitatud.
 
 ## Tulemused
 
@@ -14,9 +15,31 @@
 
 Tõsidus kirjeldab tuvastatud riski ja vajaliku järelkontrolli prioriteeti; see ei tähenda, et rünnak või väärkasutus oleks toimunud.
 
+## Supabase'i järelkontroll – 10.12.2026
+
+Kasutaja edastatud Dashboardi kontrollitulemuse järgi kuvati **Secret API keys** jaotises „No secret API keys found“. See kinnitab, et kontrollimise ajal ei olnud loendis aktiivseid uusi secret-tüüpi API-võtmeid. Ajaloolise võtme täpne tühistamise aeg ja seos varem leitud võtmega jäävad kinnitamata.
+
+Kasutaja edastatud ainult lugemiseks SQL-päringute tulemusel oli tabeli `public.tooted` struktuur järgmine:
+
+| Veerg | Andmetüüp | NULL lubatud | Vaikeväärtus |
+|---|---|---|---|
+| `id` | `bigint` | Ei | Puudub |
+| `created_at` | `timestamp with time zone` | Ei | `now()` |
+| `nimi` | `text` | Ei | Puudub |
+| `kirjeldus` | `text` | Jah | Puudub |
+| `hind` | `numeric` | Ei | Puudub |
+| `pildi_url` | `text` | Jah | Puudub |
+| `avaldatud` | `boolean` | Ei | `false` |
+| `laoseis` | `integer` | Ei | `0` |
+| `updated_at` | `timestamp with time zone` | Jah | `now()` |
+
+Piirangute kontroll leidis ühe piirangu: `tooted_pkey` – `PRIMARY KEY (id)`. Tulemused on kasutaja edastatud; päringuid ega andmebaasi selles tööetapis ei muudetud.
+
 ## Kontrollitud asjaolud
 
 - Kontrollitud projektifailides kasutati brauserisse sobivaid publishable-võtmeid; praegustes failides ei tuvastatud `sb_secret_` ega `service_role` võtit. Väärtusi ei avaldata.
+- 10.12.2026 Dashboardi kontrollis ei kuvatud aktiivseid uusi Secret API keys võtmeid; see ei tõenda ajaloolise võtme tühistamise täpset aega ega seost varem leitud võtmega.
+- 10.12.2026 kasutaja edastatud ainult lugemiseks skeemikontroll kirjeldas `public.tooted` üheksat veergu ja üht piirangut, mis on toodud ülal.
 - Varasemas Supabase'i kontrollis (kasutaja edastatud tulemus) teatati, et RLS oli sisse lülitatud ja viis toodete reeglit tuvastati. Anonüümsel kasutajal puudusid tabeli tasemel `UPDATE`- ja `DELETE`-õigused; tavakasutaja muutmis- ja kustutamiskatsed mõjutasid 0 rida. Testtoote toimingud tühistati `ROLLBACK`-iga.
 - Avaldatud toodete päring ja tabeli loendus andsid mõlemad 0 toodet. Seetõttu ei kinnita need tulemused avaldatud toodete nähtavust ega poliitikate kõiki tingimusi.
 - Vaadeldud toote- ja ostukorvitekst lisatakse DOM-i `textContent` kaudu, näiteks [script.js](./script.js#L33), mitte `innerHTML`-iga. Nende vaadeldud väljastuskohtade põhjal XSS-i ei tuvastatud; see ei tõenda kogu rakenduse ega tulevaste sisendite turvalisust.
@@ -26,13 +49,13 @@ Tõsidus kirjeldab tuvastatud riski ja vajaliku järelkontrolli prioriteeti; see
 
 - Ajaloolise `sb_secret_` võtme tühistamise täpne staatus on kinnitamata. Varasem märge vaikimisi Secret API key kustutamisest ei seo kustutatud võtit ajaloolise võtmega.
 - Ei ole tõendit, et ajalooline commit oleks GitHubi jõudnud; kohalik audit ei välista teisi koopiaid, harusid ega väliseid varukoopiaid.
-- Supabase'i Dashboardi aktiivsete Secret API keys loendit ning tegelikke RLS-poliitikate tingimusi tuleb kontrollida Dashboardis.
+- Ajaloolise võtme täpne tühistamise aeg ja seos varem leitud võtmega on kinnitamata; 10.12.2026 tühi Secret API keys loend ei lahenda seda küsimust.
+- Tegelikud RLS-poliitikate tingimused vajavad endiselt eraldi kontrolli.
 - Administraatori päris sisselogimist, avaldatud toodete lugemist mittetühja tabeli korral ja kogu rakenduse XSS-i ei saa projektifailidest üksi kinnitada.
 
 ## Soovitatav tegevuste järjekord
 
-1. Kontrollida Supabase'i Dashboardis aktiivseid **Secret API keys** võtmeid ning võrrelda kustutamise/auditiinfot, ilma võtmeid kopeerimata või jagamata.
-2. Kontrollida `public.tooted` tabeli skeemi ja tegelikke RLS-poliitika tingimusi; koostatud ainult lugemiseks skeemipäringut pole veel käivitatud.
-3. Enne toodete lisamist kinnitada hinnatüübid, piirangud ja RLS-i toimimine sobiva testandmestikuga.
-4. Ühendada kolm näidistoodet, säilitades toote-ID-d, ostukorvi ja kujunduse; tellimuse loomisel arvutada hinnad serveris.
-5. Jätkata halduspaneeli arendamist, tagades andmebaasitoimingute serveri- või RLS-poolse autoriseerimise.
+1. Sobitada kolm olemasolevat näidistoodet `public.tooted` tabeli struktuuriga ja kontrollida hindade vormingut (`numeric`), säilitades ostukorvi olemasolevad toote-ID-d.
+2. Enne toodete lisamist kinnitada sobivad õigused ja RLS-i toimimine; andmeid ei lisatud selle kontrolli käigus.
+3. Ühendada tooteandmed Supabase'iga, säilitades ostukorvi ja kujunduse; tellimuse loomisel arvutada hinnad serveris.
+4. Jätkata halduspaneeli arendamist, tagades andmebaasitoimingute serveri- või RLS-poolse autoriseerimise.
