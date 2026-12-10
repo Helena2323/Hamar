@@ -296,3 +296,12 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Tõlgendus ja piirangud: kõik lisatud tooted on avaldamata, mistõttu tulemus ei kontrolli avaldatud toodete nähtavust. RLS-i täielikku testimist ei märgita lõpetatuks; anonüümse päringu 0 tulemusest üksi ei saa järeldada, kas avaldatud toodete lugemise poliitika toimib või takistab kuvamist.
 - Muudatused: assistent ei muutnud veebilehe koodi, Supabase'i andmeid ega turvareegleid; kolm toodet lisas andmebaasi kasutaja.
 - Järgmine samm: kontrollida RLS-reegleid ning anonüümse külastaja avaldatud toote lugemist enne veebilehe ühendamist. Avaldamiseks või turvareeglite muutmiseks küsida eraldi kinnitus.
+
+## 10.12.2026 – Avaldatud testtoote anonüümse lugemise kontroll
+
+- Eesmärk: dokumenteerida anonüümse külastaja nähtavuse kontroll avaldamata näidistoodete ja ajutise avaldatud testtootega.
+- Kontrolli tulemused (kasutaja edastatud): kolme avaldamata näidistoote anonüümne `COUNT` oli 0. Ajutise avaldatud testtoote lugemine anonüümse rolliga andis `PASS` ja 1 nähtava rea.
+- Ajutine testtoode lisati tehingus, mis lõpetati `ROLLBACK`-iga; testtoodet püsivalt ei salvestatud.
+- Tõlgendus: kontrollitud anonüümse `SELECT`-i korral olid avaldamata tooted peidetud ja avaldatud testtoode nähtav. See ei tõenda kõigi RLS-reeglite ega kirjutusõiguste turvalisust; kogu RLS-i testimist ei märgita lõpetatuks.
+- Muudatused: veebilehe koodi, Supabase'i andmeid ega turvareegleid selles etapis ei muudetud. Tulemused on kasutaja edastatud.
+- Järgmine samm: ühendada `tooted.js` Supabase'i lugemispäringuga, säilitada ostukorvi stabiilsed `toote_kood` ID-d ja hinnad sentides ning testida laadimisvigu ja ostukorvi taastamist.

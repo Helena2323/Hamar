@@ -207,9 +207,10 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 
 ## Järgmised sammud
 
-1. Kontrollida anonüümse lugemise RLS-reegleid ja avaldatud toote nähtavust; vajadusel küsida enne turvareeglite muutmist eraldi kinnitus.
-2. Ühendada poe tooted Supabase'i andmetega, säilitades olemasolevad ostukorvi ID-d, sentides hinnad, kujunduse ja ostukorvi funktsioonid.
-3. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
+1. Ühendada poe tooted Supabase'ist loetud avaldatud toodetega, kasutades `toote_kood` väärtusi `jaatis`, `latte` ja `roos` ostukorvi stabiilsete ID-dena.
+2. Säilitada hinnad täisarvuliste sentidena (`2490`, `2990`, `1990`) ning kasutada olemasolevat eurodes vormindamist ja ostukorvi loogikat.
+3. Testida toodete laadimist, anonüümset RLS-lugemist, hinnavormingut, ostukorvi taastamist ja veaolukordi; RLS-i kõiki reegleid ei loeta veel testituks.
+4. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
 
 ## Viimane seis – 10.12.2026
 
@@ -233,3 +234,11 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Anonüümse külastaja õigustes tehtud `SELECT COUNT(*)` tulemus oli 0 nähtavat rida.
 - Kuna kõik kolm toodet on avaldamata, ei kinnita see tulemus avaldatud toote nähtavust ega tõenda üksi, kas RLS lubab anonüümset lugemist avaldatud toodetest. RLS-i tingimuste täielik kontroll ja avaldatud toote test on pooleli.
 - Järgmine samm: kontrollida RLS-reegleid ning anonüümse külastaja avaldatud toote lugemist enne veebilehe ühendamist; avaldamiseks või turvareeglite muutmiseks küsida eraldi kinnitus.
+
+## Avaldatud testtoote anonüümse lugemise kontroll – 10.12.2026
+
+- Kasutaja edastatud tulemuse järgi andis ajutise avaldatud testtoote anonüümne lugemine `PASS` ja 1 nähtava rea.
+- Test tehti `BEGIN` ja `ROLLBACK` abil; ajutist testtoodet püsivalt ei salvestatud.
+- Järeldus piirdub kontrollitud avaldatud/avaldamata lugemisjuhtudega: kolm avaldamata näidistoodet jäid anonüümsele külastajale nähtamatuks ning avaldatud testtoode oli nähtav. RLS-i kõigi reeglite testimist ei märgita lõpetatuks.
+- Tulemused on kasutaja edastatud; veebilehe koodi, Supabase'i andmeid ega turvareegleid selles tööetapis ei muudetud.
+- Järgmine samm: ühendada `tooted.js` andmed Supabase'i lugemispäringuga, kasutades stabiilse identifikaatorina `toote_kood` väärtusi, hoides hinnad sentides ning säilitades ostukorvi ID-d ja laadimise vea korral olemasolevad ostukorvi andmed.
