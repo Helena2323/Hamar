@@ -305,3 +305,13 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Tõlgendus: kontrollitud anonüümse `SELECT`-i korral olid avaldamata tooted peidetud ja avaldatud testtoode nähtav. See ei tõenda kõigi RLS-reeglite ega kirjutusõiguste turvalisust; kogu RLS-i testimist ei märgita lõpetatuks.
 - Muudatused: veebilehe koodi, Supabase'i andmeid ega turvareegleid selles etapis ei muudetud. Tulemused on kasutaja edastatud.
 - Järgmine samm: ühendada `tooted.js` Supabase'i lugemispäringuga, säilitada ostukorvi stabiilsed `toote_kood` ID-d ja hinnad sentides ning testida laadimisvigu ja ostukorvi taastamist.
+
+## 10.12.2026 – Tööpäeva lõppseis ja jätk
+
+- Valmis: kasutaja lisas `public.tooted` tabelisse kolm näidistoodet: `jaatis` (id 1, 2490 senti), `latte` (id 2, 2990 senti) ja `roos` (id 3, 1990 senti). Kõigil on `avaldatud = false` ja `laoseis = 0`.
+- RLS-i lugemiskontrollid (kasutaja edastatud): anonüümse rolli `COUNT` kolme avaldamata toote kohta oli 0; ajutise avaldatud testtoote lugemine andis `PASS` ja ühe nähtava rea. Test lõpetati `ROLLBACK`-iga. Kõigi RLS-reeglite ja kirjutusõiguste kontroll on pooleli.
+- Dokumentatsioon täiendati ja commit `b0fded3` push'iti harusse `feat/issue-5-supabase-tooted`. `git diff --check` läbis enne commit'i; seejärel kontrolliti puhast tööpuud ja kohaliku/GitHubi haru kattumist.
+- Veebirakenduse teste ei käivitatud, sest veebilehe koodi ei muudetud.
+- Pooleli: veebilehe Supabase'iga ühendamine. Järgmine kord jätkata `tooted.js` andmete lugemise ja `script.js` ostukorvi laadimise järjekorra kavandamisest; säilitada ostukorvi tootekoodid, sendihinnad, kujundus ja olemasolevad ostukorvid.
+- Avatud tähelepanek: kõik kolm päris näidistoodet on avaldamata, seega avaldatud toodete anonüümne päring neid ei tagasta. Nende avaldamine vajab kasutaja eraldi kinnitust.
+- Täna ei muudetud veebilehe koodi, Supabase'i andmeid ega turvareegleid. Issue #5 jääb pooleli.

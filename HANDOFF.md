@@ -242,3 +242,13 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Järeldus piirdub kontrollitud avaldatud/avaldamata lugemisjuhtudega: kolm avaldamata näidistoodet jäid anonüümsele külastajale nähtamatuks ning avaldatud testtoode oli nähtav. RLS-i kõigi reeglite testimist ei märgita lõpetatuks.
 - Tulemused on kasutaja edastatud; veebilehe koodi, Supabase'i andmeid ega turvareegleid selles tööetapis ei muudetud.
 - Järgmine samm: ühendada `tooted.js` andmed Supabase'i lugemispäringuga, kasutades stabiilse identifikaatorina `toote_kood` väärtusi, hoides hinnad sentides ning säilitades ostukorvi ID-d ja laadimise vea korral olemasolevad ostukorvi andmed.
+
+## Tööpäeva lõppseis – 10.12.2026
+
+- Valmis: lisati kolm näidistoodet (`jaatis`, `latte`, `roos`; hinnad 2490, 2990 ja 1990 senti; kõigil `avaldatud = false`, `laoseis = 0`) ning dokumenteeriti anonüümse lugemise kontrollid. Andmebaasi lisamise ja RLS-testi tulemused on kasutaja edastatud.
+- Kontrollitud: kolme avaldamata toote anonüümne `COUNT` oli 0; ajutise avaldatud testtoote lugemine andis `PASS` (1 rida) ning `ROLLBACK` jättis testtoote püsivalt lisamata. Need tulemused ei kata kõiki RLS-reegleid.
+- Dokumenteerimise commit `b0fded3` on tööharusse `feat/issue-5-supabase-tooted` push'itud. Enne commit'i läbis `git diff --check`; lõppkontrollis oli tööpuu puhas ja kohalik haru GitHubi haruga sünkroonis.
+- Veebirakenduse teste ei käivitatud, sest veebilehe koodi ei muudetud.
+- Pooleli: veebileht ei loe veel tooteid Supabase'ist. Avaldatud toodete päring ei näita praeguseid kolme toodet enne nende avaldamist; andmete või turvaseadete muutmine vajab eraldi kinnitust.
+- Homme jätkata poe ühendamise ettevalmistusest: vaadata üle `tooted.js` ja ostukorvi laadimise järjekord, kasutada `toote_kood` väärtusi püsivate ostukorvi ID-dena, hoida hinnad sentides ning kavandada laadimis- ja veatestid. Kujundus ja olemasolevad ostukorvid peavad säilima.
+- Täna ei muudetud veebilehe koodi, Supabase'i andmeid ega turvareegleid; issue #5 jääb avatuks ja pooleli.
