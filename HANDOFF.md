@@ -317,3 +317,15 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Muudetud on ainult `supabase-tooted.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata. Supabase'i andmeid ega RLS-reegleid ei muudetud; commit'i ega push'i pole tehtud.
 - Piirang: päris avaldatud tooteridu pole, mistõttu päris ridade kuvamine jäi kontrollimata. RLS-poliitikate kõiki tingimusi pole auditeeritud. Avaliku poe ühendamist ega laaduri automaatset käivitamist pole tehtud.
 - Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Avaliku poe ühendus vajab eraldi luba.
+
+## Viimane seis – staatilise poe regressioon ja ühenduse eelvaade – 16.12.2026
+
+- Avalik `index.html` laadib endiselt staatilise `tooted.js` ja olemasoleva `script.js`-i. Supabase'i laadimismoodulit pole avalikus poes käivitatud.
+- `supabase-proov.html` lisati `static-baseline` test, mis laadib isoleeritud iframe'is olemasoleva `tooted.js` ja `script.js` ning kasutab `style.css`-i. Enne poe koodi käivitamist paigaldatakse ja kontrollitakse ostukorvi mälusimulatsioon.
+- Staatilise kataloogi brauseritest kuvati kõik kolm toodet õigete hindadega: 24,90 €, 29,90 € ja 19,90 €. Testkorv taastati õigete koguste ja 139,40 € summaga; alglaadimisel ei tehtud salvestuskirjutusi.
+- Supabase'i laaduri fixture kontrollib kolme valideeritud toote kuvamist tootekaartidel ja kasutaja lisamistoimingut. Ostukorvi ainus testikirjutus läks mälusimulatsiooni. Tühja vastuse, vigase hinna, korduva koodi ja laadimisvea testid läbisid ilma testkorvi üle kirjutamata.
+- Olemasolev `ostukorv-test.html` läbis 8/8 testi. Päris Supabase'i SELECT andis 0 avaldatud toodet; andmebaasi ega RLS-i ei muudetud.
+- `index.html`, `script.js`, `style.css`, `tooted.js` ja `supabase-tooted.js` jäid muutmata võrreldes commit'iga `dc9d30e`. `git diff --check` läbis. Muudatused on `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud.
+- Eelvaade kasutab päris poe kataloogi, skripti ja kujundust, kuid selle iframe'i markup on lihtsustatud ega ole täielik `index.html` koopia. Avaliku lehe täielik visuaalne regressioonikontroll jääb tulevasse etappi.
+- URL-i `fixture` parameeter ei ole turvapiir. Kui proovileht on avalikult majutatud, kontrollivad loetavaid Supabase'i ridu publishable-võti ja RLS. RLS-reeglite kõiki tingimusi pole auditeeritud; päris avaldatud ridasid pole kuvamiseks saadaval.
+- Järgmine samm: oodata kasutaja kinnitust GitHubi salvestamiseks. Avaliku poe Supabase'i käivitamine vajab uut eraldi kinnitust ja eelnevat RLS-i kontrolli.

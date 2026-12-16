@@ -164,6 +164,8 @@
                 kontrolliLaaduriFixture();
             } else if (fixtureMode === "empty") {
                 kontrolliTühjaLaaduriFixture();
+            } else if (fixtureMode === "static-baseline") {
+                kontrolliStaatilistPoodiFixture();
             } else {
                 kontrolliFixture(fixtureMode);
             }
@@ -193,7 +195,7 @@
 
             if (!Object.hasOwn(fixtureTestid, nimi)) {
                 olek.textContent =
-                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty või load-error.`;
+                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty, static-baseline või load-error.`;
                 return;
             }
 
@@ -340,12 +342,81 @@
                     throw new Error("Valideeritud toodete poe eelvaade ebaõnnestus.");
                 }
 
+                const raam = poeEelvaade;
+                const testSalvestus =
+                    raam.contentWindow.__ostukorviTestSalvestus;
+                const lisaNupp = raam.contentDocument.querySelector(
+                    '.lisa-ostukorvi[data-id="jaatis"]'
+                );
+
+                if (!testSalvestus || !lisaNupp) {
+                    throw new Error("Isoleeritud ostukorvi või jäätise lisamisnuppu ei leitud.");
+                }
+
+                lisaNupp.click();
+                const salvestatudKorv = JSON.parse(
+                    testSalvestus.salvestus.getItem(OSTUKORVI_VOTI)
+                );
+                const kasutajatoimingSalvestasAinultMallu =
+                    testSalvestus.kirjutused.length === 1 &&
+                    salvestatudKorv.jaatis === 3 &&
+                    salvestatudKorv.latte === 1 &&
+                    salvestatudKorv.roos === 3;
+
+                if (!kasutajatoimingSalvestasAinultMallu) {
+                    throw new Error("Ostukorvitoiming ei piirdunud mälusimulatsiooniga.");
+                }
+
                 olek.textContent =
-                    "Laaduri test õnnestus: küsiti ainult neli lubatud välja, filtreeriti avaldatud tooted ning kasutati kolme fixture-toodet.";
+                    "Laaduri test õnnestus: kolm toodet kuvati ja ostukorvitoiming salvestas ainult mälusimulatsiooni.";
             } catch (error) {
                 olek.textContent =
                     `Laaduri test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
             }
+        }
+
+        async function kontrolliStaatilistPoodiFixture() {
+            olek.textContent =
+                "Kontrollin staatilist poodi olemasoleva tooted.js ja script.js abil isoleeritud mälus.";
+
+            if (!await laadiPoeEelvaade(null, true)) {
+                olek.textContent =
+                    "Staatilise poe test ebaõnnestus: isoleeritud poe eelvaadet ei saanud laadida.";
+                return;
+            }
+
+            const raam = poeEelvaade;
+            const dok = raam.contentDocument;
+            const kaardid = Array.from(dok.querySelectorAll(".toode"));
+            const oodatudTooted = [
+                ["jaatis", "Jäätisekokteili küünal", "24,90 €"],
+                ["latte", "Piparkoogi-latte küünal", "29,90 €"],
+                ["roos", "Roos klaasis", "19,90 €"]
+            ];
+            const kaardidKorras = kaardid.length === oodatudTooted.length &&
+                oodatudTooted.every(([kood, nimi, hind], indeks) => {
+                    const kaart = kaardid[indeks];
+                    return kaart.querySelector("button").dataset.id === kood &&
+                        kaart.querySelector("h3").textContent === nimi &&
+                        kaart.querySelector("p:last-of-type").textContent === hind;
+                });
+            const korvTekst = dok.querySelector("#ostukorv p").textContent;
+            const korvKorras =
+                korvTekst.includes("Jäätisekokteili küünal × 2 — 49,80 €") &&
+                korvTekst.includes("Piparkoogi-latte küünal × 1 — 29,90 €") &&
+                korvTekst.includes("Roos klaasis × 3 — 59,70 €") &&
+                korvTekst.includes("Kokku: 139,40 €");
+            const testSalvestus =
+                raam.contentWindow.__ostukorviTestSalvestus;
+            const salvestusKorras =
+                testSalvestus &&
+                testSalvestus.kirjutused.length === 0 &&
+                testSalvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                    testSalvestus.algneVäärtus;
+
+            olek.textContent = kaardidKorras && korvKorras && salvestusKorras
+                ? "Staatilise poe kontroll õnnestus: kolm toodet, hinnad ja taastatud ostukorv vastavad algsele; mälusimulatsioonis ei tehtud kirjutusi."
+                : "Staatilise poe kontroll ebaõnnestus: tooted, ostukorv või mälusimulatsioon ei vastanud oodatule.";
         }
 
         function looVigaseVastusegaKlient() {
@@ -390,7 +461,7 @@
                 `Ühenduse kontroll ebaõnnestus: ${veatekst} Kontrolli Project URL-i, publishable-võtit, tabeli veerge ja RLS-reegleid.`;
         }
 
-        async function laadiPoeEelvaade(kataloog) {
+        async function laadiPoeEelvaade(kataloog, kasutaStaatilistKataloogi = false) {
             eelvaateOlek.textContent = "Laadin isoleeritud poe eelvaadet…";
             poeEelvaade.hidden = false;
 
@@ -486,7 +557,18 @@
                     vead.push(event.message);
                 });
 
-                if (kataloog !== null) {
+                if (kasutaStaatilistKataloogi) {
+                    const kataloogiSkript = raamiDokument.createElement("script");
+                    kataloogiSkript.src = new URL("tooted.js", window.location.href).href;
+                    const kataloogiLaadimine = new Promise((resolve, reject) => {
+                        kataloogiSkript.onload = resolve;
+                        kataloogiSkript.onerror = () => reject(
+                            new Error("Olemasoleva tooted.js laadimine ebaõnnestus.")
+                        );
+                    });
+                    raamiDokument.head.appendChild(kataloogiSkript);
+                    await kataloogiLaadimine;
+                } else if (kataloog !== null) {
                     const kataloogiSkript = raamiDokument.createElement("script");
                     kataloogiSkript.textContent =
                         `const tooted = ${JSON.stringify(kataloog)};`;

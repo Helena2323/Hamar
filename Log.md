@@ -388,3 +388,14 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Muudetud failid: `supabase-tooted.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. Tööharu `feat/issue-5-supabase-tooted` oli alguses puhas ning sünkroonis GitHubiga. Commit'i ega push'i ei tehtud; issue #5 jääb avatuks.
 - Risk ja piirang: päris avaldatud tooteread ei olnud saadaval, seega nende kuvamist ei kontrollitud. Kõigi RLS-reeglite tingimusi pole auditeeritud. Avalik pood Supabase'iga ühendamata ja laadur automaatselt käivituvaks muutmata.
 - Järgmine samm: oodata muudatuste ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Avaliku poe ühendamine vajab eraldi otsust.
+
+## Staatilise poe regressioon ja ühenduse eelvaade – 16.12.2026
+
+- Eesmärk: kontrollida olemasoleva staatilise poe kataloogi ja ostukorvi säilimist ning Supabase'i laaduri kasutamist eraldatud testrežiimis, avalikku poodi aktiveerimata.
+- Muudatus: `supabase-proov.html` lisati `static-baseline` fixture, mis laeb isoleeritud iframe'is päris `tooted.js` ja `script.js` failid ning kasutab olemasolevat kujundust. Ostukorvi mälusimulatsioon paigaldatakse ja kontrollitakse enne poe skripti käivitamist. Laaduri fixture laiendati nii, et valideeritud kolme tootega käivitatakse päris ostukorvi lisamisnupp; kirjutus tehakse ainult mälusimulatsiooni.
+- Staatilise poe brauseritest: kuvati `jaatis` – 24,90 €, `latte` – 29,90 € ja `roos` – 19,90 €. Testostukorv taastati algse sisuga ning kogusumma oli 139,40 €. Alglaadimisel tehti 0 salvestuskirjutust.
+- Supabase'i laaduri fixture: päringu veerud, `avaldatud = true` filter ja järjestus kontrolliti fake-kliendiga. Kolme toote kuvamine ja kasutaja lubatud ostukorvitoiming läbisid; ainus kirjutus toimus iframe'i mälusalvestusse. Tühi tulemus, vigane hind, korduv tootekood ja laadimisviga säilitasid testostukorvi ega kuvanud vigase vastuse osalist nimekirja.
+- `ostukorv-test.html` läbis 8/8 testi. Päris Supabase'i avaldatud toodete päring tagastas 0 toodet; andmebaasi ega RLS-reegleid ei muudetud.
+- Kontrollitud, et `index.html`, `script.js`, `style.css`, `tooted.js` ja `supabase-tooted.js` on commit'iga `dc9d30e` võrreldes muutmata. `git diff --check` läbis. Muudatused on ainult `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud.
+- Piirangud: eelvaate iframe kasutab päris `tooted.js`-i, `script.js`-i ja `style.css`-i, kuid selle markup ei ole täielik `index.html` koopia. `fixture` URL-parameeter valib testi, kuid pole ligipääsukontroll; avaliku proovilehe puhul määravad loetavad read publishable-võti ja RLS. RLS-poliitikate kõiki tingimusi pole auditeeritud. Avalik pood kasutab endiselt staatilist kataloogi.
+- Järgmine samm: oodata kasutaja ülevaatust. Avalikku Supabase'i laadimist ei aktiveerita enne eraldi kinnitust, päris avaldatud ridade kontrolli ja RLS-i lugemistingimuste ülevaatust.
