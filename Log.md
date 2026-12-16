@@ -331,3 +331,13 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Järeldus: anonüümse Supabase'i lugemispäringu käivitumine ja tühja tulemuse kuvamine õnnestusid. Tulemus vastab tabeli hetkeseisule, kus kõik kolm toodet on `avaldatud = false`.
 - Testi ulatus: toodete hindade kuvamist, päringu veaolekut ega ostukorvi toimimist selle testiga ei kontrollitud. Põhipoe faile, Supabase'i andmeid ega RLS-reegleid ei muudetud.
 - Järgmine samm: positiivse tooteloendi ja hinnavormingu testimiseks kasutada eraldatud testvastust; päris tooteid ei avaldata ilma eraldi kinnituseta.
+
+## Fixture-režiimi brauseritest – 16.12.2026
+
+- Eesmärk: kontrollida mälus olevate näidisandmetega toodete kuvamist ja vigase vastuse käsitlemist ilma Supabase'i andmeid muutmata.
+- Kehtiv fixture: brauser kuvab `jaatis` / „Jäätisekokteili küünal” / 2490 senti kujul 24,90 €, `latte` / „Piparkoogi-latte küünal” / 2990 senti kujul 29,90 € ja `roos` / „Roos klaasis” / 1990 senti kujul 19,90 €. Test teatas kolme testtoote kuvamisest.
+- Vigase hinna fixture: tekstina antud hind tuvastati veana; osalist tooteloendit ei kuvatud.
+- Korduva koodi fixture: korduv `jaatis` tootekood tuvastati veana; osalist tooteloendit ei kuvatud.
+- Brauseri kontrollis ei laaditud fixture-režiimis väliseid ressursse. Tavarežiim päris Supabase'i ühendusega töötas edasi ja teatas, et avaldatud tooteid pole.
+- Testid ei kirjutanud `localStorage`-isse ega muutnud andmebaasi, RLS-reegleid või põhipoe faile. Node.js pole saadaval; fixture'id käivitati brauseris.
+- Järgmine samm: kasutaja saab samu juhtumeid Live Serveris käivitada parameetritega `fixture=valid`, `fixture=invalid-price` ja `fixture=duplicate-code`; tavarežiimi kontrolliks avada leht parameetrita.

@@ -268,3 +268,12 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Anonüümse avaldatud toodete lugemise päring ja tühja tulemuse käsitlemine õnnestusid. Tühi tulemus on ootuspärane, sest kõik kolm näidistoodet on avaldamata.
 - Selle testiga ei kontrollitud toodete hindade kuvamist, veaolekut ega ostukorvi toimimist. Põhipoe faile, Supabase'i andmeid ega RLS-reegleid ei muudetud.
 - Järgmine samm: positiivse tooteloendi ja hinnavormingu kontroll eraldatud testvastusega; põhipoe muutmine ootab eraldi kinnitust.
+
+## Fixture-režiimi brauseritest – 16.12.2026
+
+- Kehtiv mälus olev fixture kuvati kolme tootega: `jaatis` / „Jäätisekokteili küünal” / 2490 senti / 24,90 €, `latte` / „Piparkoogi-latte küünal” / 2990 senti / 29,90 € ja `roos` / „Roos klaasis” / 1990 senti / 19,90 €.
+- `invalid-price` fixture'i tekstina antud hind lükati tagasi ning osalist loendit ei kuvatud.
+- `duplicate-code` fixture'i korduv `jaatis` kood lükati tagasi ning osalist loendit ei kuvatud.
+- Fixture-režiimi brauserikontroll ei näidanud väliseid ressursipäringuid; fixture kasutab mälus olevaid andmeid ega laadinud Supabase'i teeki. Tavaline päringu URL säilitas Supabase'i ühenduse ning tagastas oodatud tühja tulemuse teate.
+- `localStorage`-it, andmebaasi, RLS-reegleid ega põhipoe faile ei muudetud. Node.js pole saadaval; JavaScript käivitati ja testiti brauseris.
+- Järgmine samm: käivita Live Serveris `?fixture=valid`, `?fixture=invalid-price` ja `?fixture=duplicate-code`. Tavapärase Supabase'i lugemise kontrollimiseks ava URL ilma `fixture` parameetrita.

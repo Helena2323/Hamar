@@ -69,8 +69,65 @@
             SUPABASE_PUBLISHABLE_KEY.startsWith("PASTA_");
         const publishableVotiPuudub =
             !SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_");
+        const fixtureMode =
+            new URLSearchParams(window.location.search).get("fixture");
 
-        if (seadistusPuudub) {
+        const fixtureTestid = {
+            valid: {
+                vigaOodatud: false,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "latte",
+                        nimi: "Piparkoogi-latte küünal",
+                        hind: 2990
+                    },
+                    {
+                        toote_kood: "roos",
+                        nimi: "Roos klaasis",
+                        hind: 1990
+                    }
+                ]
+            },
+            "invalid-price": {
+                vigaOodatud: true,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "latte",
+                        nimi: "Piparkoogi-latte küünal",
+                        hind: "2990"
+                    }
+                ]
+            },
+            "duplicate-code": {
+                vigaOodatud: true,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Korduv testtoode",
+                        hind: 2990
+                    }
+                ]
+            }
+        };
+
+        if (fixtureMode !== null) {
+            kontrolliFixture(fixtureMode);
+        } else if (seadistusPuudub) {
             olek.textContent =
                 "Project URL või publishable-võti puudub. Lisa puuduv väärtus Supabase'i seadistustest.";
         } else if (publishableVotiPuudub) {
@@ -88,6 +145,103 @@
                 teek.onerror = () => reject(new Error("Supabase'i teegi laadimine ebaõnnestus."));
                 document.head.appendChild(teek);
             });
+        }
+
+        function kontrolliFixture(nimi) {
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
+
+            if (!Object.hasOwn(fixtureTestid, nimi)) {
+                olek.textContent =
+                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price või duplicate-code.`;
+                return;
+            }
+
+            olek.textContent =
+                `Käivitan fixture-testi "${nimi}". Supabase'iga ühendust ei looda.`;
+
+            const test = fixtureTestid[nimi];
+
+            try {
+                const arv = kuvaTooted(test.andmed);
+
+                if (test.vigaOodatud) {
+                    olek.textContent =
+                        "Fixture-test ebaõnnestus: vigane vastus kuvati veata.";
+                    return;
+                }
+
+                olek.textContent =
+                    `Fixture-test õnnestus: kuvati ${arv} testtoodet. Supabase'iga ühendust ei loodud.`;
+            } catch (error) {
+                const veatekst = error instanceof Error
+                    ? error.message
+                    : "Tundmatu viga.";
+                const osalineLoendKuvatud =
+                    toodeteLoend.childElementCount > 0 || !toodeteLoend.hidden;
+
+                if (!test.vigaOodatud) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: ${veatekst}`;
+                    return;
+                }
+
+                if (osalineLoendKuvatud) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: veateate kõrval kuvati osaline loend. ${veatekst}`;
+                    return;
+                }
+
+                olek.textContent =
+                    `Fixture-test õnnestus: vigane vastus tuvastati ja osalist loendit ei kuvatud. ${veatekst}`;
+            }
+        }
+
+        function kuvaTooted(andmed) {
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
+
+            if (!Array.isArray(andmed)) {
+                throw new Error("Supabase tagastas oodatud loendi asemel vigase vastuse.");
+            }
+
+            const koodid = new Set();
+            const read = document.createDocumentFragment();
+
+            for (const toode of andmed) {
+                if (!toode || typeof toode !== "object") {
+                    throw new Error("Toote andmed on vigased.");
+                }
+
+                if (typeof toode.toote_kood !== "string" ||
+                    toode.toote_kood.trim() === "") {
+                    throw new Error("Toote toote_kood peab olema mittetühi tekst.");
+                }
+
+                if (koodid.has(toode.toote_kood)) {
+                    throw new Error(`Päring tagastas korduva tootekoodi: ${toode.toote_kood}`);
+                }
+
+                if (typeof toode.nimi !== "string") {
+                    throw new Error(`Toote ${toode.toote_kood} nimi peab olema tekst.`);
+                }
+
+                if (!Number.isSafeInteger(toode.hind) || toode.hind < 0) {
+                    throw new Error(`Toote ${toode.toote_kood} hind peab olema täisarv sentides.`);
+                }
+
+                koodid.add(toode.toote_kood);
+                const rida = document.createElement("li");
+                const hindEurodes =
+                    (toode.hind / 100).toFixed(2).replace(".", ",") + " €";
+                rida.textContent =
+                    `${toode.toote_kood}: ${toode.nimi} — ${hindEurodes} (${toode.hind} senti)`;
+                read.appendChild(rida);
+            }
+
+            toodeteLoend.replaceChildren(read);
+            toodeteLoend.hidden = andmed.length === 0;
+            return andmed.length;
         }
 
         async function kontrolliYhendust() {
@@ -135,38 +289,7 @@
                     return;
                 }
 
-                const koodid = new Set();
-                const read = document.createDocumentFragment();
-
-                for (const toode of data) {
-                    if (typeof toode.toote_kood !== "string" ||
-                        toode.toote_kood.trim() === "") {
-                        throw new Error("Toote toote_kood peab olema mittetühi tekst.");
-                    }
-
-                    if (koodid.has(toode.toote_kood)) {
-                        throw new Error(`Päring tagastas korduva tootekoodi: ${toode.toote_kood}`);
-                    }
-
-                    if (typeof toode.nimi !== "string") {
-                        throw new Error(`Toote ${toode.toote_kood} nimi peab olema tekst.`);
-                    }
-
-                    if (!Number.isSafeInteger(toode.hind) || toode.hind < 0) {
-                        throw new Error(`Toote ${toode.toote_kood} hind peab olema täisarv sentides.`);
-                    }
-
-                    koodid.add(toode.toote_kood);
-                    const rida = document.createElement("li");
-                    const hindEurodes =
-                        (toode.hind / 100).toFixed(2).replace(".", ",") + " €";
-                    rida.textContent =
-                        `${toode.toote_kood}: ${toode.nimi} — ${hindEurodes} (${toode.hind} senti)`;
-                    read.appendChild(rida);
-                }
-
-                toodeteLoend.replaceChildren(read);
-                toodeteLoend.hidden = false;
+                kuvaTooted(data);
                 olek.textContent = `Ühendus toimib. Leiti ${data.length} avaldatud toodet.`;
             } catch (error) {
                 const veatekst = error instanceof Error
