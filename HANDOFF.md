@@ -338,3 +338,13 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Brauseris läbisid `static-baseline`, `loader`, `valid`, `empty`, `partial`, `invalid-price`, `duplicate-code` ja `load-error`. `ostukorv-test.html`: 8/8 testi. Staatilise poe hinnad ja korvi taastamine jäid ootuspäraseks; andmebaasi ja päris `localStorage`-it ei muudetud.
 - `index.html`, `tooted.js`, `style.css` ja `supabase-tooted.js` jäid muutmata. Supabase'i laadimine pole avalikus poes aktiveeritud. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
 - Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Enne võimalikku avaliku poe aktiveerimist kontrollida RLS-i lugemistingimusi ja lahendada tühja tulemuse ning võrgutõrke käsitlemine nii, et avaldamata staatilist kataloogi ei näidata Supabase'i varuvariandina.
+
+## Viimane seis – avaliku poe Supabase'i ühendus – 16.12.2026
+
+- `index.html` laadib nüüd avaldatud toodete Supabase'i päringu, kasutades olemasolevat `supabase-tooted.js` laadurit ja `window.hamarPood.uuendaTootekataloogi` API-t. Staatiline `tooted.js` pole avaliku lehe varuvariant.
+- Päris Supabase'i SELECT tagastas `jaatis` (2490 senti), `latte` (2990 senti) ja `roos` (1990 senti); leht kuvab hinnad vastavalt 24,90 €, 29,90 € ja 19,90 €.
+- Testitud on ostukorvi algväärtuse säilimine kataloogi laadimisel ning lisamine, koguse muutmine ja eemaldamine isoleeritud mälusimulatsioonis. Tühi tulemus ja simuleeritud päringutõrge ei kuvanud staatilisi tooteid, säilitasid testostukorvi ja andsid kasutajale olekuteate.
+- 390 px mobiilvaates ei esinenud horisontaalset ülevoolu. Eduka päringu korral ei tuvastatud JavaScripti vigu. RLS-i ja anonüümse kasutaja õiguste tulemused on kasutaja poolt kinnitatud; neid ei korratud. Andmebaasi ega RLS-i ei muudetud.
+- Muudetud on `index.html`, `Log.md` ja `HANDOFF.md`. `script.js`, `tooted.js`, `style.css` ning `supabase-tooted.js` jäid muutmata. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 on avatud.
+- Risk: kui CDN või Supabase pole kättesaadav, ei kuvata tooteid ja kasutaja näeb veateadet; ostukorvi koodid ja kogused jäävad alles, kuid puuduvate toodete hindu ei arvutata.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust.

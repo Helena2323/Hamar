@@ -411,3 +411,15 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - `git diff --check` läbis. Muudetud failid on `script.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
 - Piirang: avalikus poes ei ole Supabase'i laadimist aktiveeritud. Hilisem ühendaja peab tühja tulemuse või laadimisvea korral andma poele tühja kataloogi, mitte kasutama avaldamata staatilisi tooteid varuvariandina. Päris Supabase'i avaldatud tooteid pole selle tööga kontrollitud.
 - Järgmine samm: oodata kasutaja ülevaatust ja eraldi kinnitust GitHubi salvestamiseks. Avaliku poe aktiveerimine vajab eraldi otsust ja enne seda RLS-i lugemistingimuste kontrolli.
+
+## Avaliku poe Supabase'i ühendamine – 16.12.2026
+
+- Eesmärk: ühendada avalik Hämara pood olemasoleva Supabase'i tootelaaduri ja `script.js` asünkroonse kataloogi API-ga.
+- Muudatus: `index.html` laadib nüüd olemasoleva Supabase'i JavaScripti teegi, `supabase-tooted.js` ja `script.js` ning küsib seejärel valideeritud kataloogi. Avaliku lehelt eemaldati `tooted.js` laadimine, seega tühi vastus ega laadimisviga ei näita staatilisi tooteid varuvariandina. Laadimise, tühja tulemuse ja vea jaoks kuvatakse eraldi eestikeelne olek.
+- Päris Supabase'i brauseripäring tagastas kolm avaldatud toodet: `jaatis` – 2490 senti, `latte` – 2990 senti ja `roos` – 1990 senti. Veebilehel kuvati vastavad hinnad 24,90 €, 29,90 € ja 19,90 €.
+- Avaliku `index.html` testis kasutati ainult iframe'i-välist mälusimulatsiooni ostukorvile: algne ostukorv jäi kataloogi laadimisel muutmata ja ostukorvi salvestuskirjutusi ei olnud. Lisamine, koguse suurendamine/vähendamine ja eemaldamine töötasid ning tegid neli kirjutust ainult mälusimulatsiooni.
+- 390 px mobiilvaates olid tootekaardid 335 px laiused ja horisontaalset ülevoolu ei esinenud. Eduka laadimise ajal ei tuvastatud JavaScripti vigu. Simuleeritud tühja vastuse ja päringuvea korral ei kuvatud tooteid, ostukorvi väärtus säilis ning kuvati vastav olekuteade.
+- RLS-i aktiivsus ning anonüümse SELECT-i lubatus avaldatud toodetele ja kirjutusõiguste puudumine põhinevad kasutaja 16.12.2026 kinnitatud SQL Editor'i tulemustel; neid kontrolle ei korratud. Andmebaasi ega turvaseadeid ei muudetud.
+- `git diff --check` läbis. Muudetud failid on `index.html`, `Log.md` ja `HANDOFF.md`; `script.js`, `tooted.js`, `style.css` ning `supabase-tooted.js` jäid muutmata. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
+- Risk ja piirang: avalik pood vajab Supabase'i ja olemasoleva CDN-i kättesaadavust. Tõrke korral kuvatakse teade ning staatilist kataloogi ei kasutata; salvestatud ostukorvi koodid ja kogused säilivad, kuid kataloogita toodete hindu ei arvutata.
+- Järgmine samm: oodata kasutaja ülevaatust ja eraldi kinnitust GitHubi salvestamiseks.

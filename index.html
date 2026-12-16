@@ -57,8 +57,79 @@
     <footer>
         <p>© 2026 Hämar</p>
     </footer>
-    <script src="tooted.js"></script>
-    <script src="script.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7"></script>
+    <script defer src="supabase-tooted.js"></script>
+    <script defer src="script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            const tootevalik = document.querySelector(".tootevalik");
+
+            function kuvaKataloogiOlek(sõnum) {
+                const olemasolevOlek = Array.from(
+                    tootevalik.querySelectorAll('[role="status"]')
+                ).find((element) => !element.textContent.startsWith("Ostukorvi"));
+
+                if (olemasolevOlek) {
+                    olemasolevOlek.textContent = sõnum;
+                    return;
+                }
+
+                if (sõnum === "Laen avaldatud tooteid…") {
+                    return;
+                }
+
+                const olek = document.createElement("p");
+                olek.setAttribute("role", "status");
+                olek.textContent = sõnum;
+                tootevalik.appendChild(olek);
+            }
+
+            kuvaKataloogiOlek("Laen avaldatud tooteid…");
+
+            try {
+                if (!window.supabase ||
+                    typeof window.supabase.createClient !== "function" ||
+                    !window.HamarSupabaseTooted ||
+                    !window.hamarPood) {
+                    throw new Error("Toodete laadimise komponendid pole saadaval.");
+                }
+
+                const klient = window.supabase.createClient(
+                    "https://opzosebdxyhowkefntkc.supabase.co",
+                    "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN",
+                    {
+                        db: { schema: "public" },
+                        auth: {
+                            persistSession: false,
+                            autoRefreshToken: false,
+                            detectSessionInUrl: false
+                        }
+                    }
+                );
+
+                const andmed = await window.HamarSupabaseTooted.laadi(klient);
+                const kataloog = Object.create(null);
+
+                for (const toode of andmed) {
+                    kataloog[toode.toote_kood] = {
+                        nimi: toode.nimi,
+                        kirjeldus: toode.kirjeldus || "",
+                        hind: toode.hind
+                    };
+                }
+
+                window.hamarPood.uuendaTootekataloogi(kataloog);
+
+                if (andmed.length === 0) {
+                    kuvaKataloogiOlek("Praegu pole avaldatud tooteid.");
+                }
+            } catch {
+                kuvaKataloogiOlek(
+                    "Tooteid ei saanud laadida. Palun proovi hiljem uuesti."
+                );
+            }
+        });
+    </script>
 </body>
 
 </html>
