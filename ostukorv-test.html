@@ -278,14 +278,18 @@
                     jaatis: NÄIDISTOOTED.jaatis
                 });
                 try {
+                    const tekst = isolatsioon.ostukorviTekst;
                     const säilis =
                         samaKorv(isolatsioon.salvestus, ALGNE_KORV) &&
-                        isolatsioon.kirjutused.length === 0;
+                        isolatsioon.kirjutused.length === 0 &&
+                        tekst.includes("latte × 1 — toodet pole kataloogis; hinda ei arvutata") &&
+                        tekst.includes("roos × 3 — toodet pole kataloogis; hinda ei arvutata") &&
+                        tekst.includes("Kokku: arvutamiseks puudub vähemalt ühe toote hind.");
                     return {
                         läbis: säilis,
                         detail: säilis
-                            ? "kõik kolm salvestatud rida jäid alles."
-                            : `osaliselt tagastatud kataloog muutis korvi kujule ${isolatsioon.salvestus.väärtus}.`
+                            ? "kõik kolm rida ja kogused jäid alles; puuduvaid hindu ei arvutatud."
+                            : `ostukorv või puuduva toote hinna käsitlus oli vale; salvestus: ${isolatsioon.salvestus.väärtus}.`
                     };
                 } finally {
                     isolatsioon.raam.remove();
@@ -313,8 +317,7 @@
             await käivitaTest("kasutaja toiming salvestab ja taastub", async () => {
                 const tühiKorv = "{}";
                 const esimene = await looIsolatsioon(tühiKorv, NÄIDISTOOTED);
-                let salvestatudKorv;
-                let toimingSalvestas;
+                let taastatud;
 
                 try {
                     const enneToimingut = esimene.kirjutused.length;
@@ -327,30 +330,76 @@
                     }
 
                     lisaNupp.click();
-                    salvestatudKorv = esimene.salvestus.väärtus;
-                    const lisatud = JSON.parse(salvestatudKorv);
-                    toimingSalvestas =
+                    const pärastLisamist = JSON.parse(esimene.salvestus.väärtus);
+                    const lisamineSalvestas =
                         esimene.kirjutused.length === enneToimingut + 1 &&
-                        lisatud.jaatis === 1 &&
-                        Object.keys(lisatud).length === 1;
-                } finally {
-                    esimene.raam.remove();
-                }
+                        pärastLisamist.jaatis === 1 &&
+                        Object.keys(pärastLisamist).length === 1 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 24,90 €");
 
-                const taastatud = await looIsolatsioon(salvestatudKorv, NÄIDISTOOTED);
-                try {
-                    const näha =
+                    taastatud = await looIsolatsioon(
+                        esimene.salvestus.väärtus,
+                        NÄIDISTOOTED
+                    );
+                    const taastamineToimis =
                         taastatud.ostukorviTekst.includes("Jäätisekokteili küünal × 1") &&
-                        JSON.parse(taastatud.salvestus.väärtus).jaatis === 1;
-                    const läbis = toimingSalvestas && näha;
+                        JSON.parse(taastatud.salvestus.väärtus).jaatis === 1 &&
+                        taastatud.kirjutused.length === 0;
+                    taastatud.raam.remove();
+                    taastatud = null;
+
+                    const plusNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "+");
+                    plusNupp.click();
+                    const koguseSuurendamineToimis =
+                        JSON.parse(esimene.salvestus.väärtus).jaatis === 2 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 49,80 €");
+
+                    const miinusNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "−");
+                    miinusNupp.click();
+                    const koguseVahendamineToimis =
+                        JSON.parse(esimene.salvestus.väärtus).jaatis === 1 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 24,90 €");
+
+                    const eemaldaNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "Eemalda");
+                    eemaldaNupp.click();
+                    const eemaldamineToimis =
+                        esimene.salvestus.väärtus === "{}" &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Sinu ostukorv on tühi.");
+                    const salvestusiPärastAlglaadimist =
+                        esimene.kirjutused.length === enneToimingut + 4;
+                    const läbis =
+                        lisamineSalvestas &&
+                        taastamineToimis &&
+                        koguseSuurendamineToimis &&
+                        koguseVahendamineToimis &&
+                        eemaldamineToimis &&
+                        salvestusiPärastAlglaadimist;
+
                     return {
                         läbis,
                         detail: läbis
-                            ? "nupu vajutus salvestas {jaatis: 1} ning uus lehelaadimine taastas selle."
-                            : "kasutaja toiming ei salvestanud või ostukorv ei taastunud."
+                            ? "lisamine, taastamine, koguse muutmine ja viimase toote eemaldamine salvestusid ainult kasutaja toimingul."
+                            : "vähemalt üks lisamise, taastamise, koguse muutmise või tühjendamise kontroll ebaõnnestus."
                     };
                 } finally {
-                    taastatud.raam.remove();
+                    esimene.raam.remove();
+                    if (taastatud) {
+                        taastatud.raam.remove();
+                    }
                 }
             });
 

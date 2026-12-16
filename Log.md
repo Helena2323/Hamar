@@ -352,3 +352,14 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Testid ei kasutanud ega muutnud päris brauseri `localStorage`-it, andmebaasi ega RLS-reegleid. `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata.
 - Kontrollid: fixture-harness käivitati brauseris; `git diff --check` läbis ning uues testfailis ei leitud rea lõpu tühikuid. Node.js pole saadaval, kuid brauser laadis ja käivitas testitud JavaScripti.
 - Järgmine samm: enne poe ühendamist kavandada ostukorvi alglaadimise ja salvestamise eraldamine ning küsida selleks kasutaja kinnitus.
+
+## Ostukorvi kaitsmise parandused – 16.12.2026
+
+- Eesmärk: kaitsta olemasolevat `hamar-ostukorv` salvestust kataloogi laadimise, alglaadimise ja vigase JSON-i korral ning säilitada ostukorvi tavatoimingud.
+- Muudatused: `script.js` loeb ostukorvi kataloogist sõltumatult, kuvab selle alglaadimisel ilma salvestamata ning kirjutab ainult valideeritud ostukorvitoimingu järel. Vigane salvestus jäetakse muutmata ja ostukorvi toimingud keelatakse; tühi, osaline või puuduv kataloog ei kirjuta ostukorvi üle. Kataloogist puuduva tootekoodi ja koguse säilitamisel ei arvutata tundmatut hinda ega osalist kogusummat.
+- Testilahendust laiendati nii, et kasutaja toimingute test kontrollib lisamist, salvestatud ostukorvi taastamist, koguse suurendamist ja vähendamist, viimase toote eemaldamist ning eurosummasid. Osalise kataloogi test kontrollib, et puuduvate toodete hindu ei arvutata.
+- Brauseri tulemus: `ostukorv-test.html` kõik 8 testi läbisid. Kontrolliti kolme olemasoleva koodi `jaatis`, `latte` ja `roos` ning nende koguste taastamist; alglaadimise kirjutuskeeldu; tühja, puuduva ja osalise kataloogi käitumist; laadimisvea ja vigase JSON-i säilitamist; lisamist, taastamist, koguse muutmist, eemaldamist ning hindade kuvamist.
+- Test jooksis eraldi iframe'is mälus oleva `localStorage`-simulaatoriga. Päris brauseri salvestusruumi, Supabase'i andmeid ega RLS-reegleid ei kasutatud ega muudetud.
+- JavaScript käivitati brauseri testis. Node.js pole saadaval, seega `node --check` ei olnud võimalik. `git diff --check` läbis.
+- Muudetud failid: `script.js`, `ostukorv-test.html`, `Log.md` ja `HANDOFF.md`. Tööharu on `feat/issue-5-supabase-tooted`; commit'i ega push'i ei tehtud ning issue #5 jääb avatuks.
+- Järgmine samm: oodata kasutaja ülevaatust ja kinnitust enne muudatuste salvestamist GitHubi. Põhipoe Supabase'i ühendamine on endiselt eraldi pooleli.

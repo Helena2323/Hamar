@@ -1,125 +1,308 @@
+const OSTUKORVI_VOTI = "hamar-ostukorv";
+const OODATUD_TOOTEKOODID = ["jaatis", "latte", "roos"];
 const tootevalik = document.querySelector(".tootevalik");
-const ostukorv = loeOstukorv();
+const kataloog = typeof tooted === "undefined" ? null : tooted;
+const kataloogKehtiv =
+    kataloog !== null &&
+    typeof kataloog === "object" &&
+    !Array.isArray(kataloog);
+
+function kasToodeKehtiv(toode) {
+    return Boolean(
+        toode &&
+        typeof toode === "object" &&
+        typeof toode.nimi === "string" &&
+        Number.isSafeInteger(toode.hind) &&
+        toode.hind >= 0
+    );
+}
+
+const kataloogTaielik = kataloogKehtiv &&
+    OODATUD_TOOTEKOODID.every((id) =>
+        Object.hasOwn(kataloog, id) && kasToodeKehtiv(kataloog[id])
+    );
+const ostukorviLaadimiseTulemus = loeOstukorv();
+const ostukorv = ostukorviLaadimiseTulemus.korv;
+const ostukorviMuudetav =
+    ostukorviLaadimiseTulemus.salvestusKehtiv && kataloogTaielik;
+let ostukorviTeade = null;
 
 function loeOstukorv() {
-    const korv = {};
+    let salvestatud;
 
     try {
-        const salvestatud = JSON.parse(
-            localStorage.getItem("hamar-ostukorv") || "{}"
-        );
-
-        for (const [id, kogus] of Object.entries(salvestatud || {})) {
-            if (Object.hasOwn(tooted, id) &&
-                Number.isSafeInteger(kogus) && kogus > 0) {
-                korv[id] = kogus;
-            }
-        }
+        salvestatud = localStorage.getItem(OSTUKORVI_VOTI);
     } catch {
-        return {};
+        return {
+            korv: Object.create(null),
+            salvestusKehtiv: false,
+            viga: "Ostukorvi salvestust ei saanud lugeda; andmeid ei muudetud."
+        };
     }
 
-    return korv;
+    if (salvestatud === null) {
+        return {
+            korv: Object.create(null),
+            salvestusKehtiv: true,
+            viga: null
+        };
+    }
+
+    let andmed;
+
+    try {
+        andmed = JSON.parse(salvestatud);
+    } catch {
+        return {
+            korv: Object.create(null),
+            salvestusKehtiv: false,
+            viga: "Ostukorvi salvestus on vigane; algset väärtust ei muudetud."
+        };
+    }
+
+    if (!andmed || typeof andmed !== "object" || Array.isArray(andmed)) {
+        return {
+            korv: Object.create(null),
+            salvestusKehtiv: false,
+            viga: "Ostukorvi salvestuse kuju on vigane; algset väärtust ei muudetud."
+        };
+    }
+
+    const korv = Object.create(null);
+
+    for (const [id, kogus] of Object.entries(andmed)) {
+        if (id.trim() === "" || !Number.isSafeInteger(kogus) || kogus <= 0) {
+            return {
+                korv: Object.create(null),
+                salvestusKehtiv: false,
+                viga: "Ostukorvi kirje on vigane; algset väärtust ei muudetud."
+            };
+        }
+
+        korv[id] = kogus;
+    }
+
+    return {
+        korv,
+        salvestusKehtiv: true,
+        viga: null
+    };
 }
 
 function vormindaHind(hind) {
     return (hind / 100).toFixed(2).replace(".", ",") + " €";
 }
 
-for (const [id, toode] of Object.entries(tooted)) {
-    const kaart = document.createElement("article");
-    kaart.className = "toode";
+function kuvaTootevalik() {
+    if (!tootevalik) {
+        return;
+    }
 
-    const nimi = document.createElement("h3");
-    nimi.textContent = toode.nimi;
+    tootevalik.replaceChildren();
 
-    const kirjeldus = document.createElement("p");
-    kirjeldus.textContent = toode.kirjeldus;
+    if (kataloogKehtiv) {
+        for (const [id, toode] of Object.entries(kataloog)) {
+            if (!kasToodeKehtiv(toode)) {
+                continue;
+            }
 
-    const hind = document.createElement("p");
-    hind.textContent = vormindaHind(toode.hind);
+            const kaart = document.createElement("article");
+            kaart.className = "toode";
 
-    const nupp = document.createElement("button");
-    nupp.type = "button";
-    nupp.className = "lisa-ostukorvi";
-    nupp.dataset.id = id;
-    nupp.textContent = "Lisa ostukorvi";
+            const nimi = document.createElement("h3");
+            nimi.textContent = toode.nimi;
 
-    nupp.addEventListener("click", () => {
-        muudaKogust(id, 1);
-    });
+            const kirjeldus = document.createElement("p");
+            kirjeldus.textContent =
+                typeof toode.kirjeldus === "string" ? toode.kirjeldus : "";
 
-    kaart.append(nimi, kirjeldus, hind, nupp);
-    tootevalik.appendChild(kaart);
+            const hind = document.createElement("p");
+            hind.textContent = vormindaHind(toode.hind);
+
+            const nupp = document.createElement("button");
+            nupp.type = "button";
+            nupp.className = "lisa-ostukorvi";
+            nupp.dataset.id = id;
+            nupp.textContent = "Lisa ostukorvi";
+            nupp.disabled = !ostukorviMuudetav;
+            nupp.addEventListener("click", () => {
+                muudaKogust(id, 1);
+            });
+
+            kaart.append(nimi, kirjeldus, hind, nupp);
+            tootevalik.appendChild(kaart);
+        }
+    }
+
+    if (!kataloogTaielik || !ostukorviMuudetav) {
+        const teade = document.createElement("p");
+        teade.setAttribute("role", "status");
+
+        if (!ostukorviLaadimiseTulemus.salvestusKehtiv) {
+            teade.textContent = ostukorviLaadimiseTulemus.viga;
+        } else if (!kataloogTaielik) {
+            teade.textContent =
+                "Tootekataloog pole täielik; ostukorvi muudatused on ajutiselt välja lülitatud.";
+        } else {
+            teade.textContent =
+                "Ostukorvi salvestus pole saadaval; ostukorvi muudatused on välja lülitatud.";
+        }
+
+        tootevalik.appendChild(teade);
+    }
+}
+
+function salvestaOstukorv() {
+    if (!ostukorviMuudetav) {
+        return false;
+    }
+
+    try {
+        localStorage.setItem(
+            OSTUKORVI_VOTI,
+            JSON.stringify(ostukorv)
+        );
+        ostukorviTeade = null;
+        return true;
+    } catch {
+        ostukorviTeade =
+            "Ostukorvi salvestamine ebaõnnestus; muudatus jäeti salvestamata.";
+        return false;
+    }
 }
 
 function muudaKogust(id, muutus) {
-    const kogus = (ostukorv[id] || 0) + muutus;
+    if (!ostukorviMuudetav ||
+        !Number.isSafeInteger(muutus) ||
+        muutus === 0) {
+        return;
+    }
 
-    if (kogus <= 0) {
+    const toodeOlemas = Object.hasOwn(kataloog, id);
+
+    if (!toodeOlemas && muutus > 0) {
+        return;
+    }
+
+    const eelmineKogus = Object.hasOwn(ostukorv, id) ? ostukorv[id] : 0;
+    const uusKogus = eelmineKogus + muutus;
+
+    if (!Number.isSafeInteger(uusKogus)) {
+        return;
+    }
+
+    if (uusKogus <= 0) {
         delete ostukorv[id];
     } else {
-        ostukorv[id] = kogus;
+        ostukorv[id] = uusKogus;
+    }
+
+    if (!salvestaOstukorv()) {
+        if (eelmineKogus === 0) {
+            delete ostukorv[id];
+        } else {
+            ostukorv[id] = eelmineKogus;
+        }
+        kuvaOstukorv();
+        return;
     }
 
     kuvaOstukorv();
 }
 
 function kuvaOstukorv() {
-        try {
-        localStorage.setItem(
-            "hamar-ostukorv",
-            JSON.stringify(ostukorv)
-        );
-    } catch {
-        console.warn("Ostukorvi salvestamine ebaõnnestus.");
-    }
     const sisu = document.querySelector("#ostukorv p");
-    sisu.replaceChildren();
 
-    let summa = 0;
-
-    if (Object.keys(ostukorv).length === 0) {
-        sisu.textContent = "Sinu ostukorv on tühi.";
+    if (!sisu) {
         return;
     }
 
-    for (const [id, kogus] of Object.entries(ostukorv)) {
-        const toode = tooted[id];
-        summa += toode.hind * kogus;
+    sisu.replaceChildren();
+
+    if (!ostukorviLaadimiseTulemus.salvestusKehtiv) {
+        sisu.textContent = ostukorviLaadimiseTulemus.viga;
+        return;
+    }
+
+    const kirjed = Object.entries(ostukorv);
+
+    if (kirjed.length === 0) {
+        sisu.textContent = "Sinu ostukorv on tühi.";
+        if (ostukorviTeade) {
+            sisu.textContent += ` ${ostukorviTeade}`;
+        }
+        return;
+    }
+
+    let summa = 0;
+    let kõigiHindTeada = true;
+
+    for (const [id, kogus] of kirjed) {
+        const toode = kataloogKehtiv &&
+            Object.hasOwn(kataloog, id) &&
+            kasToodeKehtiv(kataloog[id])
+            ? kataloog[id]
+            : null;
 
         const rida = document.createElement("span");
-        rida.textContent = `${toode.nimi} × ${kogus} — ${vormindaHind(toode.hind * kogus)} `;
 
-        const miinus = document.createElement("button");
-        miinus.type = "button";
-        miinus.textContent = "−";
-        miinus.addEventListener("click", () => {
-            muudaKogust(id, -1);
-        });
+        if (toode) {
+            const reaSumma = toode.hind * kogus;
+            summa += reaSumma;
+            rida.textContent =
+                `${toode.nimi} × ${kogus} — ${vormindaHind(reaSumma)} `;
+        } else {
+            kõigiHindTeada = false;
+            rida.textContent =
+                `${id} × ${kogus} — toodet pole kataloogis; hinda ei arvutata `;
+        }
 
-        const pluss = document.createElement("button");
-        pluss.type = "button";
-        pluss.textContent = "+";
-        pluss.addEventListener("click", () => {
-            muudaKogust(id, 1);
-        });
+        const nupud = [];
 
-        const eemalda = document.createElement("button");
-        eemalda.type = "button";
-        eemalda.textContent = "Eemalda";
-        eemalda.addEventListener("click", () => {
-            delete ostukorv[id];
-            kuvaOstukorv();
-        });
+        if (ostukorviMuudetav) {
+            if (toode) {
+                const miinus = document.createElement("button");
+                miinus.type = "button";
+                miinus.textContent = "−";
+                miinus.addEventListener("click", () => {
+                    muudaKogust(id, -1);
+                });
+                nupud.push(miinus);
 
-        sisu.append(rida, miinus, pluss, eemalda,
-            document.createElement("br"));
+                const pluss = document.createElement("button");
+                pluss.type = "button";
+                pluss.textContent = "+";
+                pluss.addEventListener("click", () => {
+                    muudaKogust(id, 1);
+                });
+                nupud.push(pluss);
+            }
+
+            const eemalda = document.createElement("button");
+            eemalda.type = "button";
+            eemalda.textContent = "Eemalda";
+            eemalda.addEventListener("click", () => {
+                muudaKogust(id, -kogus);
+            });
+            nupud.push(eemalda);
+        }
+
+        sisu.append(rida, ...nupud, document.createElement("br"));
     }
 
     const kokku = document.createElement("strong");
-    kokku.textContent = "Kokku: " + vormindaHind(summa);
+    kokku.textContent = kõigiHindTeada
+        ? "Kokku: " + vormindaHind(summa)
+        : "Kokku: arvutamiseks puudub vähemalt ühe toote hind.";
     sisu.appendChild(kokku);
+
+    if (ostukorviTeade || !kataloogTaielik) {
+        const teade = document.createElement("span");
+        teade.textContent = ostukorviTeade ||
+            "Tootekataloog pole täielik; ostukorvi muudatused on ajutiselt välja lülitatud.";
+        sisu.append(document.createElement("br"), teade);
+    }
 }
 
+kuvaTootevalik();
 kuvaOstukorv();

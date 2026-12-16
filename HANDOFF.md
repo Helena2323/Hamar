@@ -287,3 +287,12 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Test kasutas ainult iframe'i mälusimulatsiooni. Kasutaja päris brauseri ostukorvi, Supabase'i andmeid ega RLS-reegleid ei muudetud. Põhipoe failid jäid muutmata.
 - `git diff --check` läbis ning testfaili eraldi whitespace-kontroll oli korras. JavaScript käivitati brauseris; Node.js pole saadaval.
 - Järgmine samm: küsida enne põhipoe ostukorvikoodi muutmist eraldi kinnitus ning seejärel parandada alglaadimise automaatne salvestus ja kataloogi vea käsitlemine.
+
+## Viimane seis – ostukorvi kaitse – 16.12.2026
+
+- `script.js` loeb ostukorvi kataloogist sõltumatult. Võti `hamar-ostukorv`, tootekoodid ja `{tootekood: kogus}` vorming säilivad.
+- Alglaadimine ja ostukorvi kuvamine on kirjutusvabad. Ainult kehtiv ostukorvitoiming proovib salvestada; vigase JSON-i algväärtust ei kirjutata üle. Tühja, osalise või puuduva kataloogi korral on ostukorvitoimingud ajutiselt keelatud, read ja kogused säilitatakse ning tundmatuid hindu ei arvutata.
+- `ostukorv-test.html` kontrollib kõiki kaheksat kaitsetesti. Brauseris läbisid 8/8, sh ostukorvi lisamine, taastamine, koguse muutmine, toote eemaldamine ja eurodes kogusumma. Test kasutab ainult iframe'i mälusimulatsiooni ega puuduta päris brauseri `localStorage`-it.
+- JavaScripti käivitumine kontrolliti brauseris. Node.js pole saadaval. `git diff --check` läbis.
+- Tööharu: `feat/issue-5-supabase-tooted`. Tööpuus on muudatused failides `script.js`, `ostukorv-test.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud. Issue #5 on endiselt avatud.
+- Järgmine samm: oodata kasutaja ülevaatust ja kinnitust enne GitHubi salvestamist. Põhipoe Supabase'i ühendust, andmeid ega turvareegleid selles tööetapis ei muudetud.
