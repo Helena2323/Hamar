@@ -423,3 +423,4 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - `git diff --check` läbis. Muudetud failid on `index.html`, `Log.md` ja `HANDOFF.md`; `script.js`, `tooted.js`, `style.css` ning `supabase-tooted.js` jäid muutmata. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
 - Risk ja piirang: avalik pood vajab Supabase'i ja olemasoleva CDN-i kättesaadavust. Tõrke korral kuvatakse teade ning staatilist kataloogi ei kasutata; salvestatud ostukorvi koodid ja kogused säilivad, kuid kataloogita toodete hindu ei arvutata.
 - Järgmine samm: oodata kasutaja ülevaatust ja eraldi kinnitust GitHubi salvestamiseks.
+- Dokumentatsioon: `HANDOFF.md`-s lisati Supabase'i väljade ja JavaScripti kataloogi vastavustabel ning selgitus, et `bigint id` ei asenda ostukorvi `toote_kood` väärtust.

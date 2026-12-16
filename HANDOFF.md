@@ -343,6 +343,19 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 
 - `index.html` laadib nüüd avaldatud toodete Supabase'i päringu, kasutades olemasolevat `supabase-tooted.js` laadurit ja `window.hamarPood.uuendaTootekataloogi` API-t. Staatiline `tooted.js` pole avaliku lehe varuvariant.
 - Päris Supabase'i SELECT tagastas `jaatis` (2490 senti), `latte` (2990 senti) ja `roos` (1990 senti); leht kuvab hinnad vastavalt 24,90 €, 29,90 € ja 19,90 €.
+
+### Supabase'i väljade ja JavaScripti kataloogi vastavus
+
+| `public.tooted` väli | JavaScripti kataloog | Kasutus |
+|---|---|---|
+| `toote_kood` | `kataloog[toote_kood]` võtmena | Stabiilne tootekood ja ostukorvi ID. |
+| `nimi` | `toode.nimi` | Tootekaardi nimi. |
+| `kirjeldus` | `toode.kirjeldus` | Tootekaardi kirjeldus; `NULL` kuvatakse tühja tekstina. |
+| `hind` | `toode.hind` | Täisarv sentides; `script.js` kuvab selle eurodes. |
+| `id` (`bigint`) | JavaScripti kataloogi ega ostukorvi ei kanta | Kasutatakse päringu tulemuste järjestamiseks, mitte ostukorvi ID-na. |
+
+Supabase'i `bigint id` ei asenda ostukorvis kasutatavat `toote_kood` väärtust.
+
 - Testitud on ostukorvi algväärtuse säilimine kataloogi laadimisel ning lisamine, koguse muutmine ja eemaldamine isoleeritud mälusimulatsioonis. Tühi tulemus ja simuleeritud päringutõrge ei kuvanud staatilisi tooteid, säilitasid testostukorvi ja andsid kasutajale olekuteate.
 - 390 px mobiilvaates ei esinenud horisontaalset ülevoolu. Eduka päringu korral ei tuvastatud JavaScripti vigu. RLS-i ja anonüümse kasutaja õiguste tulemused on kasutaja poolt kinnitatud; neid ei korratud. Andmebaasi ega RLS-i ei muudetud.
 - Muudetud on `index.html`, `Log.md` ja `HANDOFF.md`. `script.js`, `tooted.js`, `style.css` ning `supabase-tooted.js` jäid muutmata. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 on avatud.
