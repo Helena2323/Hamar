@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="et">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hämar – ostukorvi isoleeritud test</title>
+    <style>
+        body {
+            max-width: 760px;
+            margin: 32px auto;
+            padding: 0 16px;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #392E2B;
+        }
+
+        li + li {
+            margin-top: 8px;
+        }
+
+        .läbitud {
+            color: #24633A;
+        }
+
+        .ebaõnnestus {
+            color: #9B2828;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Ostukorvi isoleeritud test</h1>
+        <p>Test käivitab olemasoleva <code>script.js</code> eraldi iframe'is ja kasutab ainult mälus olevat salvestussimulatsiooni.</p>
+        <p id="olek" role="status" aria-live="polite">Testid käivad…</p>
+        <ol id="tulemused"></ol>
+    </main>
+
+    <script>
+        const OSTUKORVI_VOTI = "hamar-ostukorv";
+        const NÄIDISTOOTED = {
+            jaatis: {
+                nimi: "Jäätisekokteili küünal",
+                kirjeldus: "Magus vanilli ja maasika aroom.",
+                hind: 2490
+            },
+            latte: {
+                nimi: "Piparkoogi-latte küünal",
+                kirjeldus: "Soe kaneeli ja piparkoogi aroom.",
+                hind: 2990
+            },
+            roos: {
+                nimi: "Roos klaasis",
+                kirjeldus: "Õrn ja romantiline roosilõhn.",
+                hind: 1990
+            }
+        };
+        const ALGNE_KORV = JSON.stringify({
+            jaatis: 2,
+            latte: 1,
+            roos: 3
+        });
+        const tulemused = document.querySelector("#tulemused");
+        const olek = document.querySelector("#olek");
+        let läbitudTeste = 0;
+        let ebaõnnestunudTeste = 0;
+
+        function lisaTulemus(nimi, läbis, detail) {
+            const rida = document.createElement("li");
+            rida.className = läbis ? "läbitud" : "ebaõnnestus";
+            rida.textContent =
+                `${läbis ? "LÄBITUD" : "EBAÕNNESTUS"} — ${nimi}: ${detail}`;
+            tulemused.appendChild(rida);
+
+            if (läbis) {
+                läbitudTeste += 1;
+            } else {
+                ebaõnnestunudTeste += 1;
+            }
+        }
+
+        async function looIsolatsioon(algneVäärtus, tootekataloog) {
+            const raam = document.createElement("iframe");
+            raam.hidden = true;
+            raam.title = "Isoleeritud ostukorvi test";
+            raam.srcdoc = `<!DOCTYPE html>
+                <html lang="et">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <div class="tootevalik"></div>
+                    <section id="ostukorv"><p>Sinu ostukorv on tühi.</p></section>
+                </body>
+                </html>`;
+
+            const laadimine = new Promise((resolve, reject) => {
+                raam.addEventListener("load", resolve, { once: true });
+                raam.addEventListener("error", () => reject(
+                    new Error("Isoleeritud iframe'i laadimine ebaõnnestus.")
+                ), { once: true });
+            });
+            document.body.appendChild(raam);
+            await laadimine;
+
+            const kirjutused = [];
+            const mäluSalvestus = {
+                väärtus: algneVäärtus,
+                kirjutused,
+                getItem(võti) {
+                    return võti === OSTUKORVI_VOTI ? this.väärtus : null;
+                },
+                setItem(võti, väärtus) {
+                    const tekst = String(väärtus);
+                    kirjutused.push({ võti, väärtus: tekst });
+                    if (võti === OSTUKORVI_VOTI) {
+                        this.väärtus = tekst;
+                    }
+                }
+            };
+
+            try {
+                Object.defineProperty(raam.contentWindow, "localStorage", {
+                    configurable: true,
+                    value: mäluSalvestus
+                });
+            } catch {
+                raam.remove();
+                throw new Error(
+                    "Mälusimulatsiooni paigaldamine ebaõnnestus; ostukorvi skripti ei käivitatud."
+                );
+            }
+
+            if (raam.contentWindow.localStorage !== mäluSalvestus) {
+                raam.remove();
+                throw new Error(
+                    "Mälusimulatsiooni kontroll ebaõnnestus; ostukorvi skripti ei käivitatud."
+                );
+            }
+
+            const käitusvead = [];
+            raam.contentWindow.addEventListener("error", (event) => {
+                käitusvead.push(event.message);
+                event.preventDefault();
+            });
+
+            if (tootekataloog !== null) {
+                const toodeteSkript = raam.contentDocument.createElement("script");
+                toodeteSkript.textContent =
+                    `const tooted = ${JSON.stringify(tootekataloog)};`;
+                raam.contentDocument.head.appendChild(toodeteSkript);
+            }
+
+            const ostukorviSkript = raam.contentDocument.createElement("script");
+            ostukorviSkript.src = new URL("script.js", window.location.href).href;
+            const skriptiLaadimine = new Promise((resolve, reject) => {
+                ostukorviSkript.onload = resolve;
+                ostukorviSkript.onerror = () => reject(
+                    new Error("Olemasoleva script.js laadimine ebaõnnestus.")
+                );
+            });
+            raam.contentDocument.body.appendChild(ostukorviSkript);
+            await skriptiLaadimine;
+
+            return {
+                raam,
+                kirjutused,
+                salvestus: mäluSalvestus,
+                käitusvead,
+                ostukorviTekst: raam.contentDocument.querySelector("#ostukorv p").textContent
+            };
+        }
+
+        async function käivitaTest(nimi, test) {
+            try {
+                const tulemus = await test();
+                lisaTulemus(nimi, tulemus.läbis, tulemus.detail);
+            } catch (error) {
+                lisaTulemus(
+                    nimi,
+                    false,
+                    error instanceof Error ? error.message : "Tundmatu testiviga."
+                );
+            }
+        }
+
+        function samaKorv(salvestus, algneVäärtus) {
+            return salvestus.väärtus === algneVäärtus;
+        }
+
+        async function käivitaTestid() {
+            await käivitaTest("olemasoleva ostukorvi taastamine", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, NÄIDISTOOTED);
+                try {
+                    const tekst = isolatsioon.ostukorviTekst;
+                    const taastatud =
+                        tekst.includes("Jäätisekokteili küünal × 2") &&
+                        tekst.includes("Piparkoogi-latte küünal × 1") &&
+                        tekst.includes("Roos klaasis × 3") &&
+                        samaKorv(isolatsioon.salvestus, ALGNE_KORV);
+
+                    return {
+                        läbis: taastatud,
+                        detail: taastatud
+                            ? "kõik kolm koodi ja kogust taastati ning JSON jäi samaks."
+                            : "korvi sisu või salvestatud JSON muutus."
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("alglaadimine ei kirjuta korvi", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, NÄIDISTOOTED);
+                try {
+                    const kirjutusi = isolatsioon.kirjutused.length;
+                    return {
+                        läbis: kirjutusi === 0,
+                        detail: kirjutusi === 0
+                            ? "setItem-kutseid ei tehtud."
+                            : `alglaadimisel tehti ${kirjutusi} setItem-kutse.`
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("tühi kataloog säilitab korvi", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, {});
+                try {
+                    const säilis =
+                        samaKorv(isolatsioon.salvestus, ALGNE_KORV) &&
+                        isolatsioon.kirjutused.length === 0;
+                    return {
+                        läbis: säilis,
+                        detail: säilis
+                            ? "salvestatud väärtus jäi puutumata."
+                            : `salvestatud väärtus muudeti kujule ${isolatsioon.salvestus.väärtus}.`
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("tootekoodi laadimisviga säilitab korvi", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, null);
+                try {
+                    const säilis =
+                        samaKorv(isolatsioon.salvestus, ALGNE_KORV) &&
+                        isolatsioon.kirjutused.length === 0;
+                    const käitusviga = isolatsioon.käitusvead[0];
+                    return {
+                        läbis: säilis,
+                        detail: säilis
+                            ? `salvestatud väärtus jäi puutumata.${käitusviga ? ` script.js käitusviga: ${käitusviga}.` : ""}`
+                            : `salvestatud väärtus muudeti kujule ${isolatsioon.salvestus.väärtus}.`
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("puuduva kataloogiga ei teki käitusviga", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, null);
+                try {
+                    const käitusviga = isolatsioon.käitusvead[0];
+                    return {
+                        läbis: isolatsioon.käitusvead.length === 0,
+                        detail: käitusviga
+                            ? `script.js andis käsitlemata vea: ${käitusviga}.`
+                            : "käitusviga ei tekkinud."
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("osaline kataloog säilitab kõik koodid", async () => {
+                const isolatsioon = await looIsolatsioon(ALGNE_KORV, {
+                    jaatis: NÄIDISTOOTED.jaatis
+                });
+                try {
+                    const tekst = isolatsioon.ostukorviTekst;
+                    const säilis =
+                        samaKorv(isolatsioon.salvestus, ALGNE_KORV) &&
+                        isolatsioon.kirjutused.length === 0 &&
+                        tekst.includes("latte × 1 — toodet pole kataloogis; hinda ei arvutata") &&
+                        tekst.includes("roos × 3 — toodet pole kataloogis; hinda ei arvutata") &&
+                        tekst.includes("Kokku: arvutamiseks puudub vähemalt ühe toote hind.");
+                    return {
+                        läbis: säilis,
+                        detail: säilis
+                            ? "kõik kolm rida ja kogused jäid alles; puuduvaid hindu ei arvutatud."
+                            : `ostukorv või puuduva toote hinna käsitlus oli vale; salvestus: ${isolatsioon.salvestus.väärtus}.`
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("vigane JSON säilib parandamata", async () => {
+                const viganeJson = '{"jaatis":';
+                const isolatsioon = await looIsolatsioon(viganeJson, NÄIDISTOOTED);
+                try {
+                    const säilis =
+                        samaKorv(isolatsioon.salvestus, viganeJson) &&
+                        isolatsioon.kirjutused.length === 0;
+                    return {
+                        läbis: säilis,
+                        detail: säilis
+                            ? "vigast algväärtust ei kirjutatud üle."
+                            : `vigane JSON asendati kujuga ${isolatsioon.salvestus.väärtus}.`
+                    };
+                } finally {
+                    isolatsioon.raam.remove();
+                }
+            });
+
+            await käivitaTest("kasutaja toiming salvestab ja taastub", async () => {
+                const tühiKorv = "{}";
+                const esimene = await looIsolatsioon(tühiKorv, NÄIDISTOOTED);
+                let taastatud;
+
+                try {
+                    const enneToimingut = esimene.kirjutused.length;
+                    const lisaNupp = esimene.raam.contentDocument.querySelector(
+                        '.lisa-ostukorvi[data-id="jaatis"]'
+                    );
+
+                    if (!lisaNupp) {
+                        throw new Error("Jäätise ostukorvinuppu ei leitud.");
+                    }
+
+                    lisaNupp.click();
+                    const pärastLisamist = JSON.parse(esimene.salvestus.väärtus);
+                    const lisamineSalvestas =
+                        esimene.kirjutused.length === enneToimingut + 1 &&
+                        pärastLisamist.jaatis === 1 &&
+                        Object.keys(pärastLisamist).length === 1 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 24,90 €");
+
+                    taastatud = await looIsolatsioon(
+                        esimene.salvestus.väärtus,
+                        NÄIDISTOOTED
+                    );
+                    const taastamineToimis =
+                        taastatud.ostukorviTekst.includes("Jäätisekokteili küünal × 1") &&
+                        JSON.parse(taastatud.salvestus.väärtus).jaatis === 1 &&
+                        taastatud.kirjutused.length === 0;
+                    taastatud.raam.remove();
+                    taastatud = null;
+
+                    const plusNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "+");
+                    plusNupp.click();
+                    const koguseSuurendamineToimis =
+                        JSON.parse(esimene.salvestus.väärtus).jaatis === 2 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 49,80 €");
+
+                    const miinusNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "−");
+                    miinusNupp.click();
+                    const koguseVahendamineToimis =
+                        JSON.parse(esimene.salvestus.väärtus).jaatis === 1 &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Kokku: 24,90 €");
+
+                    const eemaldaNupp = Array.from(
+                        esimene.raam.contentDocument.querySelectorAll("#ostukorv button")
+                    ).find((nupp) => nupp.textContent === "Eemalda");
+                    eemaldaNupp.click();
+                    const eemaldamineToimis =
+                        esimene.salvestus.väärtus === "{}" &&
+                        esimene.raam.contentDocument
+                            .querySelector("#ostukorv p").textContent
+                            .includes("Sinu ostukorv on tühi.");
+                    const salvestusiPärastAlglaadimist =
+                        esimene.kirjutused.length === enneToimingut + 4;
+                    const läbis =
+                        lisamineSalvestas &&
+                        taastamineToimis &&
+                        koguseSuurendamineToimis &&
+                        koguseVahendamineToimis &&
+                        eemaldamineToimis &&
+                        salvestusiPärastAlglaadimist;
+
+                    return {
+                        läbis,
+                        detail: läbis
+                            ? "lisamine, taastamine, koguse muutmine ja viimase toote eemaldamine salvestusid ainult kasutaja toimingul."
+                            : "vähemalt üks lisamise, taastamise, koguse muutmise või tühjendamise kontroll ebaõnnestus."
+                    };
+                } finally {
+                    esimene.raam.remove();
+                    if (taastatud) {
+                        taastatud.raam.remove();
+                    }
+                }
+            });
+
+            olek.textContent =
+                `Testid lõpetatud: ${läbitudTeste} läbitud, ${ebaõnnestunudTeste} ebaõnnestunud.`;
+        }
+
+        käivitaTestid().catch((error) => {
+            olek.textContent =
+                `Testide käivitamine ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+        });
+    </script>
+</body>
+
+</html>

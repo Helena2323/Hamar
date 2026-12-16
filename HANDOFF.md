@@ -207,9 +207,9 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 
 ## Järgmised sammud
 
-1. Sobitada kolm olemasolevat näidistoodet `public.tooted` tabeli struktuuriga ja kontrollida hindade vormingut (`numeric`), säilitades ostukorvi olemasolevad toote-ID-d.
-2. Enne toodete lisamist kinnitada sobivad õigused ja RLS-i toimimine; selle kontrolli käigus andmeid ei lisatud.
-3. Ühendada poe tooted Supabase'i andmetega, säilitades ostukorvi ja kujunduse.
+1. Ühendada poe tooted Supabase'ist loetud avaldatud toodetega, kasutades `toote_kood` väärtusi `jaatis`, `latte` ja `roos` ostukorvi stabiilsete ID-dena.
+2. Säilitada hinnad täisarvuliste sentidena (`2490`, `2990`, `1990`) ning kasutada olemasolevat eurodes vormindamist ja ostukorvi loogikat.
+3. Testida toodete laadimist, anonüümset RLS-lugemist, hinnavormingut, ostukorvi taastamist ja veaolukordi; RLS-i kõiki reegleid ei loeta veel testituks.
 4. Jätkata administraatori halduspaneeli arendamist, jõustades andmebaasiõigused RLS-i või usaldatud serveripoolse kontrolliga.
 
 ## Viimane seis – 10.12.2026
@@ -218,4 +218,146 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Kasutaja edastatud ainult lugemiseks SQL-päringute järgi oli `public.tooted` tabelis 9 veergu: `id` (`bigint`, NOT NULL, vaikeväärtus puudub), `created_at` (`timestamp with time zone`, NOT NULL, `now()`), `nimi` (`text`, NOT NULL), `kirjeldus` (`text`, NULL), `hind` (`numeric`, NOT NULL), `pildi_url` (`text`, NULL), `avaldatud` (`boolean`, NOT NULL, `false`), `laoseis` (`integer`, NOT NULL, `0`) ja `updated_at` (`timestamp with time zone`, NULL, `now()`).
 - Piirangute kontroll leidis ühe piirangu: `tooted_pkey` – `PRIMARY KEY (id)`.
 - Kontrolli käigus ei muudetud API-võtmeid, andmebaasi seadeid ega andmeid; veebilehe koodi, kujundust ja ostukorvi ei muudetud.
-- Järgmine samm: sobitada kolm olemasolevat näidistoodet tabeli struktuuriga, kontrollida hindade vormingut ning säilitada ostukorvi olemasolevad toote-ID-d.
+- Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
+
+## `toote_kood` veeru lisamine – 10.12.2026
+
+- Kasutaja edastatud tulemuse järgi kontrolliti enne muudatust, et `public.tooted` tabel oli tühi ja `toote_kood` veerg puudus.
+- Lisati `toote_kood` veerg tüübiga `text`, lubades `NULL` väärtusi, ning unikaalsuspiirang `tooted_toote_kood_key`.
+- Kasutaja edastatud kontrolli järgi kontrolliti pärast muudatust veeru tüüpi ja UNIQUE-piirangut.
+- Tooteid andmebaasi ei lisatud; veebilehe koodi ega turvaseadeid selles etapis ei muudetud.
+- Järgmine samm: valmistada ette kolme näidistoote lisamine, kontrollida hindade ühikut sentides ning säilitada olemasolevad ostukorvi ID-d.
+
+## Kolme näidistoote lisamine ja anonüümse nähtavuse kontroll – 10.12.2026
+
+- Kasutaja edastatud INSERT-tulemuse järgi lisati tabelisse kolm toodet: `id` 1 / `jaatis` / 2490 senti, `id` 2 / `latte` / 2990 senti ja `id` 3 / `roos` / 1990 senti. Kõigil on `avaldatud = false` ja `laoseis = 0`; päring tagastas kolm lisatud rida.
+- Anonüümse külastaja õigustes tehtud `SELECT COUNT(*)` tulemus oli 0 nähtavat rida.
+- Kuna kõik kolm toodet on avaldamata, ei kinnita see tulemus avaldatud toote nähtavust ega tõenda üksi, kas RLS lubab anonüümset lugemist avaldatud toodetest. RLS-i tingimuste täielik kontroll ja avaldatud toote test on pooleli.
+- Järgmine samm: kontrollida RLS-reegleid ning anonüümse külastaja avaldatud toote lugemist enne veebilehe ühendamist; avaldamiseks või turvareeglite muutmiseks küsida eraldi kinnitus.
+
+## Avaldatud testtoote anonüümse lugemise kontroll – 10.12.2026
+
+- Kasutaja edastatud tulemuse järgi andis ajutise avaldatud testtoote anonüümne lugemine `PASS` ja 1 nähtava rea.
+- Test tehti `BEGIN` ja `ROLLBACK` abil; ajutist testtoodet püsivalt ei salvestatud.
+- Järeldus piirdub kontrollitud avaldatud/avaldamata lugemisjuhtudega: kolm avaldamata näidistoodet jäid anonüümsele külastajale nähtamatuks ning avaldatud testtoode oli nähtav. RLS-i kõigi reeglite testimist ei märgita lõpetatuks.
+- Tulemused on kasutaja edastatud; veebilehe koodi, Supabase'i andmeid ega turvareegleid selles tööetapis ei muudetud.
+- Järgmine samm: ühendada `tooted.js` andmed Supabase'i lugemispäringuga, kasutades stabiilse identifikaatorina `toote_kood` väärtusi, hoides hinnad sentides ning säilitades ostukorvi ID-d ja laadimise vea korral olemasolevad ostukorvi andmed.
+
+## Tööpäeva lõppseis – 10.12.2026
+
+- Valmis: lisati kolm näidistoodet (`jaatis`, `latte`, `roos`; hinnad 2490, 2990 ja 1990 senti; kõigil `avaldatud = false`, `laoseis = 0`) ning dokumenteeriti anonüümse lugemise kontrollid. Andmebaasi lisamise ja RLS-testi tulemused on kasutaja edastatud.
+- Kontrollitud: kolme avaldamata toote anonüümne `COUNT` oli 0; ajutise avaldatud testtoote lugemine andis `PASS` (1 rida) ning `ROLLBACK` jättis testtoote püsivalt lisamata. Need tulemused ei kata kõiki RLS-reegleid.
+- Dokumenteerimise commit `b0fded3` on tööharusse `feat/issue-5-supabase-tooted` push'itud. Enne commit'i läbis `git diff --check`; lõppkontrollis oli tööpuu puhas ja kohalik haru GitHubi haruga sünkroonis.
+- Veebirakenduse teste ei käivitatud, sest veebilehe koodi ei muudetud.
+- Pooleli: veebileht ei loe veel tooteid Supabase'ist. Avaldatud toodete päring ei näita praeguseid kolme toodet enne nende avaldamist; andmete või turvaseadete muutmine vajab eraldi kinnitust.
+- Homme jätkata poe ühendamise ettevalmistusest: vaadata üle `tooted.js` ja ostukorvi laadimise järjekord, kasutada `toote_kood` väärtusi püsivate ostukorvi ID-dena, hoida hinnad sentides ning kavandada laadimis- ja veatestid. Kujundus ja olemasolevad ostukorvid peavad säilima.
+- Täna ei muudetud veebilehe koodi, Supabase'i andmeid ega turvareegleid; issue #5 jääb avatuks ja pooleli.
+
+## Supabase'i tootepäringu eraldiseisev proov – 16.12.2026
+
+- Täiendati ainult `supabase-proov.html` faili; `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata.
+- Proovileht loeb tabelist `public.tooted` välju `toote_kood`, `nimi` ja `hind`, filtreerib `avaldatud = true` ning valideerib tootekoodi teksti ja hinna täisarvuliste sentidena. Hinnad kuvatakse eurodes ja sentides; laadimine, tühi tulemus, edu ning vead on lehel eristatavad.
+- Kasutatakse ainult olemasolevat publishable-võtit. Päring on ainult SELECT; `localStorage`-it ei kasutata ning andmeid ega RLS-reegleid ei muudetud.
+- `git diff --check` läbis. Staatiline otsing ei leidnud proovilehelt andmete kirjutamise päringuid, `localStorage`-it ega `innerHTML`-i. Node.js pole saadaval, mistõttu süntaksikontroll jäi tegemata; päris brauseripäringut pole käivitatud.
+- Kasutaja kinnitatud kolme toote `avaldatud = false` oleku tõttu on päris päringu oodatav tulemus tühi loend. Avaldamata tooteid ei muudeta ega testimiseks avaldata.
+- Järgmine samm: käivitada proovileht Live Serveriga ja vaadata laadimis-, tühja tulemuse ning veaolekut. Tooteandmete positiivset renderdamist kontrollida eraldatud testvastusega; põhipoe Supabase'iga ühendamine on endiselt tegemata ja vajab eraldi kinnitust.
+
+## Supabase'i proovilehe brauseritest – 16.12.2026
+
+- Kasutaja käivitas `supabase-proov.html` faili Live Serveriga ning lehel kuvati: „Ühendus toimib, kuid avaldatud tooteid veel pole.“
+- Anonüümse avaldatud toodete lugemise päring ja tühja tulemuse käsitlemine õnnestusid. Tühi tulemus on ootuspärane, sest kõik kolm näidistoodet on avaldamata.
+- Selle testiga ei kontrollitud toodete hindade kuvamist, veaolekut ega ostukorvi toimimist. Põhipoe faile, Supabase'i andmeid ega RLS-reegleid ei muudetud.
+- Järgmine samm: positiivse tooteloendi ja hinnavormingu kontroll eraldatud testvastusega; põhipoe muutmine ootab eraldi kinnitust.
+
+## Fixture-režiimi brauseritest – 16.12.2026
+
+- Kehtiv mälus olev fixture kuvati kolme tootega: `jaatis` / „Jäätisekokteili küünal” / 2490 senti / 24,90 €, `latte` / „Piparkoogi-latte küünal” / 2990 senti / 29,90 € ja `roos` / „Roos klaasis” / 1990 senti / 19,90 €.
+- `invalid-price` fixture'i tekstina antud hind lükati tagasi ning osalist loendit ei kuvatud.
+- `duplicate-code` fixture'i korduv `jaatis` kood lükati tagasi ning osalist loendit ei kuvatud.
+- Fixture-režiimi brauserikontroll ei näidanud väliseid ressursipäringuid; fixture kasutab mälus olevaid andmeid ega laadinud Supabase'i teeki. Tavaline päringu URL säilitas Supabase'i ühenduse ning tagastas oodatud tühja tulemuse teate.
+- `localStorage`-it, andmebaasi, RLS-reegleid ega põhipoe faile ei muudetud. Node.js pole saadaval; JavaScript käivitati ja testiti brauseris.
+- Järgmine samm: käivita Live Serveris `?fixture=valid`, `?fixture=invalid-price` ja `?fixture=duplicate-code`. Tavapärase Supabase'i lugemise kontrollimiseks ava URL ilma `fixture` parameetrita.
+
+## Ostukorvi isoleeritud testlahendus – 16.12.2026
+
+- Lisati `ostukorv-test.html`. See laadib olemasoleva `script.js` eraldi iframe'i ning paigaldab ja kontrollib enne skripti käivitamist mälus oleva `localStorage`-simulaatori. Harness ei kasuta Supabase'i ega ühtegi uut sõltuvust.
+- Brauseritestide tulemus: 3 läbitud, 5 ebaõnnestunud. Läbisid salvestatud ostukorvi taastamine, mälus oleva ostukorvi puutumatus kataloogi laadimise vea simulatsioonis ning lisamisnupu toimingu salvestamine ja taastamine uuel laadimisel.
+- Ebaõnnestumised: alglaadimine kirjutas salvestuse korra üle; tühi kataloog muutis korvi `{}`-ks; osaline kataloog jättis alles ainult `jaatis` rea; vigane JSON asendati `{}`-ga. Puuduva `tooted` kataloogi korral jäi ostukorv muutmata, kuid `script.js` tekitas käsitlemata `ReferenceError`-i.
+- Need tulemused kirjeldavad olemasoleva staatilise ostukorvikoodi käitumist, mitte Supabase'i päris laadimist; poe Supabase'i ühendust pole veel lisatud.
+- Test kasutas ainult iframe'i mälusimulatsiooni. Kasutaja päris brauseri ostukorvi, Supabase'i andmeid ega RLS-reegleid ei muudetud. Põhipoe failid jäid muutmata.
+- `git diff --check` läbis ning testfaili eraldi whitespace-kontroll oli korras. JavaScript käivitati brauseris; Node.js pole saadaval.
+- Järgmine samm: küsida enne põhipoe ostukorvikoodi muutmist eraldi kinnitus ning seejärel parandada alglaadimise automaatne salvestus ja kataloogi vea käsitlemine.
+
+## Viimane seis – ostukorvi kaitse – 16.12.2026
+
+- `script.js` loeb ostukorvi kataloogist sõltumatult. Võti `hamar-ostukorv`, tootekoodid ja `{tootekood: kogus}` vorming säilivad.
+- Alglaadimine ja ostukorvi kuvamine on kirjutusvabad. Ainult kehtiv ostukorvitoiming proovib salvestada; vigase JSON-i algväärtust ei kirjutata üle. Tühja, osalise või puuduva kataloogi korral on ostukorvitoimingud ajutiselt keelatud, read ja kogused säilitatakse ning tundmatuid hindu ei arvutata.
+- `ostukorv-test.html` kontrollib kõiki kaheksat kaitsetesti. Brauseris läbisid 8/8, sh ostukorvi lisamine, taastamine, koguse muutmine, toote eemaldamine ja eurodes kogusumma. Test kasutab ainult iframe'i mälusimulatsiooni ega puuduta päris brauseri `localStorage`-it.
+- JavaScripti käivitumine kontrolliti brauseris. Node.js pole saadaval. `git diff --check` läbis.
+- Tööharu: `feat/issue-5-supabase-tooted`. Tööpuus on muudatused failides `script.js`, `ostukorv-test.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud. Issue #5 on endiselt avatud.
+- Järgmine samm: oodata kasutaja ülevaatust ja kinnitust enne GitHubi salvestamist. Põhipoe Supabase'i ühendust, andmeid ega turvareegleid selles tööetapis ei muudetud.
+
+## Viimane seis – Supabase'i poe eelvaade – 16.12.2026
+
+- `supabase-proov.html` sisaldab nüüd eraldiseisvat poe eelvaadet, mis kasutab olemasolevat `style.css`-i ja `script.js`-i. Ostukorv on iframe'is mälusimulatsiooniga isoleeritud; päris `localStorage`-it ei kasutata.
+- Avaldatud toodete päring küsib ainult `toote_kood`, `nimi`, `kirjeldus` ja `hind` välju. See filtreerib `avaldatud = true`, kasutab publishable-võtit ning ei muuda Supabase'i andmeid ega RLS-reegleid.
+- Fixture-testid: kolm näidistoodet kuvati vastavate koodide ja sentidest eurodeks vormindatud hindadega. Vigase hinna ja korduva koodi korral osalist nimekirja ei kuvatud. Laadimisvea fixture simuleerib veateadet.
+- Päris päring õnnestus ja tagastas tühja loendi; see vastab teadaolevale seisule, kus kõik kolm toodet on avaldamata. Avaldatud päris tooteridade kuvamine jäi kontrollimata. Ostukorvi eelvaade ei muutnud oma algset mälusisu alglaadimisel.
+- `ostukorv-test.html` läbis 8/8 testi; poe eelvaates kontrolliti toote lisamist, koguse muutmist ja eemaldamist mälusimulatsioonis. 390 px ja 1280 px vaadetes ei esinenud horisontaalset ülevoolu.
+- `git diff --check` läbis. Muudatused on ainult `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; avalik `index.html` ning ostukorvi ja staatilise kataloogi failid jäid muutmata. Commit'i ega push'i pole tehtud; issue #5 on avatud.
+- Järgmine samm: oodata kasutaja kinnitust. Avaliku poe Supabase'i ühendust ei lülitata sisse enne eraldi otsust, eriti kuna päring tagastab hetkel tühja tulemuse.
+
+## Viimane seis – eraldiseisev Supabase'i tootelaadur – 16.12.2026
+
+- Lisatud `supabase-tooted.js` ekspordib funktsioonid `HamarSupabaseTooted.laadi(klient)` ja `HamarSupabaseTooted.valideeri(andmed)`. Laadur teeb ainult `SELECT`-päringu väljadele `toote_kood, nimi, kirjeldus, hind`, filtreerib `avaldatud = true` ning valideerib terve vastuse enne selle tagastamist.
+- Laadur võtab Supabase'i kliendi argumendina, kasutades `supabase-proov.html` olemasolevat kliendiloomet ja publishable-võtit. Laadur ise ei sisalda võtmeid, ei käivita päringut automaatselt, ei kirjuta andmebaasi ega kasuta `localStorage`-it.
+- Tühja vastust käsitletakse kehtiva tulemusena. Kood peab olema mittetühi, unikaalne ja üks olemasolevatest (`jaatis`, `latte`, `roos`); hind peab olema mittenegatiivne täisarv sentides. Vigase vastuse korral ei väljastata osalist kataloogi.
+- `supabase-proov.html` kasutab nüüd uut laadurit. Brauseris läbisid `loader`, `empty`, `valid`, `invalid-price`, `duplicate-code` ja `load-error` fixture-testid. Päris Supabase'i SELECT tagastas 0 avaldatud toodet. Eelvaade kasutas mälusalvestust ning alglaadimisel tehti 0 ostukorvi kirjutust.
+- `ostukorv-test.html` läbis 8/8 testi. Laaduri käivitumine kontrolliti brauseris; `node` pole saadaval. `git diff --check` läbis.
+- Muudetud on ainult `supabase-tooted.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata. Supabase'i andmeid ega RLS-reegleid ei muudetud; commit'i ega push'i pole tehtud.
+- Piirang: päris avaldatud tooteridu pole, mistõttu päris ridade kuvamine jäi kontrollimata. RLS-poliitikate kõiki tingimusi pole auditeeritud. Avaliku poe ühendamist ega laaduri automaatset käivitamist pole tehtud.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Avaliku poe ühendus vajab eraldi luba.
+
+## Viimane seis – staatilise poe regressioon ja ühenduse eelvaade – 16.12.2026
+
+- Avalik `index.html` laadib endiselt staatilise `tooted.js` ja olemasoleva `script.js`-i. Supabase'i laadimismoodulit pole avalikus poes käivitatud.
+- `supabase-proov.html` lisati `static-baseline` test, mis laadib isoleeritud iframe'is olemasoleva `tooted.js` ja `script.js` ning kasutab `style.css`-i. Enne poe koodi käivitamist paigaldatakse ja kontrollitakse ostukorvi mälusimulatsioon.
+- Staatilise kataloogi brauseritest kuvati kõik kolm toodet õigete hindadega: 24,90 €, 29,90 € ja 19,90 €. Testkorv taastati õigete koguste ja 139,40 € summaga; alglaadimisel ei tehtud salvestuskirjutusi.
+- Supabase'i laaduri fixture kontrollib kolme valideeritud toote kuvamist tootekaartidel ja kasutaja lisamistoimingut. Ostukorvi ainus testikirjutus läks mälusimulatsiooni. Tühja vastuse, vigase hinna, korduva koodi ja laadimisvea testid läbisid ilma testkorvi üle kirjutamata.
+- Olemasolev `ostukorv-test.html` läbis 8/8 testi. Päris Supabase'i SELECT andis 0 avaldatud toodet; andmebaasi ega RLS-i ei muudetud.
+- `index.html`, `script.js`, `style.css`, `tooted.js` ja `supabase-tooted.js` jäid muutmata võrreldes commit'iga `dc9d30e`. `git diff --check` läbis. Muudatused on `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud.
+- Eelvaade kasutab päris poe kataloogi, skripti ja kujundust, kuid selle iframe'i markup on lihtsustatud ega ole täielik `index.html` koopia. Avaliku lehe täielik visuaalne regressioonikontroll jääb tulevasse etappi.
+- URL-i `fixture` parameeter ei ole turvapiir. Kui proovileht on avalikult majutatud, kontrollivad loetavaid Supabase'i ridu publishable-võti ja RLS. RLS-reeglite kõiki tingimusi pole auditeeritud; päris avaldatud ridasid pole kuvamiseks saadaval.
+- Järgmine samm: oodata kasutaja kinnitust GitHubi salvestamiseks. Avaliku poe Supabase'i käivitamine vajab uut eraldi kinnitust ja eelnevat RLS-i kontrolli.
+
+## Viimane seis – asünkroonse kataloogi ettevalmistus – 16.12.2026
+
+- `script.js` pakub nüüd `window.hamarPood.uuendaTootekataloogi(kataloog)` API-t. See valideerib kogu kataloogi enne selle kasutamist, uuendab poe vaadet mälus ning ei kirjuta kataloogi laadimisel ega kuvamisel ostukorvi.
+- Tühi või osaline kataloog ei kustuta ostukorvi. Puuduvad tootekoodid ja kogused kuvatakse edasi ilma oletusliku hinnata; ostukorvitoimingud on kuni täieliku kataloogini välja lülitatud. Vigane kataloog lükatakse tervikuna tagasi enne poe oleku muutmist.
+- `supabase-proov.html` kontrollib nüüd API-t pärast poe skripti laadimist; staatilise regressiooni korral kasutatakse endiselt tegelikku `tooted.js` faili. Testostukorv on jätkuvalt enne `script.js` käivitamist mälus isoleeritud.
+- Brauseris läbisid `static-baseline`, `loader`, `valid`, `empty`, `partial`, `invalid-price`, `duplicate-code` ja `load-error`. `ostukorv-test.html`: 8/8 testi. Staatilise poe hinnad ja korvi taastamine jäid ootuspäraseks; andmebaasi ja päris `localStorage`-it ei muudetud.
+- `index.html`, `tooted.js`, `style.css` ja `supabase-tooted.js` jäid muutmata. Supabase'i laadimine pole avalikus poes aktiveeritud. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Enne võimalikku avaliku poe aktiveerimist kontrollida RLS-i lugemistingimusi ja lahendada tühja tulemuse ning võrgutõrke käsitlemine nii, et avaldamata staatilist kataloogi ei näidata Supabase'i varuvariandina.
+
+## Viimane seis – avaliku poe Supabase'i ühendus – 16.12.2026
+
+- `index.html` laadib nüüd avaldatud toodete Supabase'i päringu, kasutades olemasolevat `supabase-tooted.js` laadurit ja `window.hamarPood.uuendaTootekataloogi` API-t. Staatiline `tooted.js` pole avaliku lehe varuvariant.
+- Päris Supabase'i SELECT tagastas `jaatis` (2490 senti), `latte` (2990 senti) ja `roos` (1990 senti); leht kuvab hinnad vastavalt 24,90 €, 29,90 € ja 19,90 €.
+
+### Supabase'i väljade ja JavaScripti kataloogi vastavus
+
+| `public.tooted` väli | JavaScripti kataloog | Kasutus |
+|---|---|---|
+| `toote_kood` | `kataloog[toote_kood]` võtmena | Stabiilne tootekood ja ostukorvi ID. |
+| `nimi` | `toode.nimi` | Tootekaardi nimi. |
+| `kirjeldus` | `toode.kirjeldus` | Tootekaardi kirjeldus; `NULL` kuvatakse tühja tekstina. |
+| `hind` | `toode.hind` | Täisarv sentides; `script.js` kuvab selle eurodes. |
+| `id` (`bigint`) | JavaScripti kataloogi ega ostukorvi ei kanta | Kasutatakse päringu tulemuste järjestamiseks, mitte ostukorvi ID-na. |
+
+Supabase'i `bigint id` ei asenda ostukorvis kasutatavat `toote_kood` väärtust.
+
+- Testitud on ostukorvi algväärtuse säilimine kataloogi laadimisel ning lisamine, koguse muutmine ja eemaldamine isoleeritud mälusimulatsioonis. Tühi tulemus ja simuleeritud päringutõrge ei kuvanud staatilisi tooteid, säilitasid testostukorvi ja andsid kasutajale olekuteate.
+- 390 px mobiilvaates ei esinenud horisontaalset ülevoolu. Eduka päringu korral ei tuvastatud JavaScripti vigu. RLS-i ja anonüümse kasutaja õiguste tulemused on kasutaja poolt kinnitatud; neid ei korratud. Andmebaasi ega RLS-i ei muudetud.
+- Muudetud on `index.html`, `Log.md` ja `HANDOFF.md`. `script.js`, `tooted.js`, `style.css` ning `supabase-tooted.js` jäid muutmata. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 on avatud.
+- Risk: kui CDN või Supabase pole kättesaadav, ei kuvata tooteid ja kasutaja näeb veateadet; ostukorvi koodid ja kogused jäävad alles, kuid puuduvate toodete hindu ei arvutata.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust.

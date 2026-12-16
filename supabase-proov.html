@@ -41,9 +41,21 @@
             margin-top: 8px;
         }
 
+        #poe-eelvaade {
+            width: 100%;
+            height: 1100px;
+            border: 1px solid #E5D4CB;
+            border-radius: 8px;
+            background: #FFFFFF;
+        }
+
         @media (max-width: 520px) {
             main {
                 padding: 24px 18px;
+            }
+
+            #poe-eelvaade {
+                height: 1200px;
             }
         }
     </style>
@@ -52,32 +64,119 @@
 <body>
     <main>
         <h1>HÄMAR – Supabase'i ühenduse proov</h1>
-        <p>See leht loeb avaldatud toodete ID-d ja nimed tabelist <code>public.tooted</code>. Andmeid ei muudeta.</p>
+        <p>See leht loeb ainult avaldatud toodete koode, nimesid ja hindu tabelist <code>public.tooted</code>. Andmeid ei muudeta.</p>
         <p id="status" role="status" aria-live="polite">Ühendust pole veel kontrollitud.</p>
         <ul id="tooted" hidden></ul>
+        <h2>Poe isoleeritud eelvaade</h2>
+        <p id="eelvaate-status" role="status" aria-live="polite">Eelvaadet pole veel laaditud.</p>
+        <p>Eelvaade kasutab ainult mälus olevat testostukorvi ega kirjuta brauseri localStorage'isse.</p>
+        <iframe id="poe-eelvaade" title="Hämara poe isoleeritud eelvaade" hidden></iframe>
     </main>
 
+    <script src="supabase-tooted.js"></script>
     <script>
         // Siia sobivad ainult Supabase'i Project URL ja publishable-võti.
         // Ära lisa siia secret- ega service_role-võtit.
-       
-const SUPABASE_URL = "https://opzosebdxyhowkefntkc.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN";
+        const SUPABASE_URL = "https://opzosebdxyhowkefntkc.supabase.co";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN";
         const olek = document.querySelector("#status");
         const toodeteLoend = document.querySelector("#tooted");
-        const secretVotiSisestatud =
-            SUPABASE_PUBLISHABLE_KEY.startsWith("sb_secret_");
+        const poeEelvaade = document.querySelector("#poe-eelvaade");
+        const eelvaateOlek = document.querySelector("#eelvaate-status");
+        const OSTUKORVI_VOTI = "hamar-ostukorv";
+        const TESTI_OSTUKORV = JSON.stringify({
+            jaatis: 2,
+            latte: 1,
+            roos: 3
+        });
         const seadistusPuudub =
             SUPABASE_URL.startsWith("PASTA_") ||
             SUPABASE_PUBLISHABLE_KEY.startsWith("PASTA_");
+        const publishableVotiPuudub =
+            !SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_");
+        const fixtureMode =
+            new URLSearchParams(window.location.search).get("fixture");
 
-        if (secretVotiSisestatud) {
-            olek.textContent =
-                "Sisestatud võti on secret-võti. Asenda see Supabase'i publishable-võtmega.";
+        const fixtureTestid = {
+            valid: {
+                vigaOodatud: false,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        kirjeldus: "Magus vanilli ja maasika aroom.",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "latte",
+                        nimi: "Piparkoogi-latte küünal",
+                        kirjeldus: "Soe kaneeli ja piparkoogi aroom.",
+                        hind: 2990
+                    },
+                    {
+                        toote_kood: "roos",
+                        nimi: "Roos klaasis",
+                        kirjeldus: "Õrn ja romantiline roosilõhn.",
+                        hind: 1990
+                    }
+                ]
+            },
+            "invalid-price": {
+                vigaOodatud: true,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        kirjeldus: "Magus vanilli ja maasika aroom.",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "latte",
+                        nimi: "Piparkoogi-latte küünal",
+                        kirjeldus: "Soe kaneeli ja piparkoogi aroom.",
+                        hind: "2990"
+                    }
+                ]
+            },
+            "duplicate-code": {
+                vigaOodatud: true,
+                andmed: [
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Jäätisekokteili küünal",
+                        kirjeldus: "Magus vanilli ja maasika aroom.",
+                        hind: 2490
+                    },
+                    {
+                        toote_kood: "jaatis",
+                        nimi: "Korduv testtoode",
+                        kirjeldus: "Testi kirjeldus.",
+                        hind: 2990
+                    }
+                ]
+            }
+        };
+
+        if (fixtureMode !== null) {
+            if (fixtureMode === "load-error") {
+                kontrolliLaadimisveaFixture();
+            } else if (fixtureMode === "loader") {
+                kontrolliLaaduriFixture();
+            } else if (fixtureMode === "empty") {
+                kontrolliTühjaLaaduriFixture();
+            } else if (fixtureMode === "static-baseline") {
+                kontrolliStaatilistPoodiFixture();
+            } else if (fixtureMode === "partial") {
+                kontrolliOsaliseLaaduriFixture();
+            } else {
+                kontrolliFixture(fixtureMode);
+            }
         } else if (seadistusPuudub) {
             olek.textContent =
                 "Project URL või publishable-võti puudub. Lisa puuduv väärtus Supabase'i seadistustest.";
+        } else if (publishableVotiPuudub) {
+            olek.textContent =
+                "Seadistusviga: kasuta ainult Supabase'i sb_publishable_ võtmega algavat avalikku võtit.";
         } else {
             kontrolliYhendust();
         }
@@ -92,8 +191,522 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
             });
         }
 
+        async function kontrolliFixture(nimi) {
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
+
+            if (!Object.hasOwn(fixtureTestid, nimi)) {
+                olek.textContent =
+                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty, partial, static-baseline või load-error.`;
+                return;
+            }
+
+            olek.textContent =
+                `Käivitan fixture-testi "${nimi}". Supabase'iga ühendust ei looda.`;
+
+            const test = fixtureTestid[nimi];
+
+            try {
+                const { arv, kataloog } = kuvaTooted(test.andmed);
+
+                if (test.vigaOodatud) {
+                    olek.textContent =
+                        "Fixture-test ebaõnnestus: vigane vastus kuvati veata.";
+                    return;
+                }
+
+                if (!await laadiPoeEelvaade(kataloog)) {
+                    olek.textContent =
+                        "Fixture-test ebaõnnestus: poe eelvaadet ei saanud turvaliselt laadida.";
+                    return;
+                }
+
+                olek.textContent =
+                    `Fixture-test õnnestus: kuvati ${arv} testtoodet. Supabase'iga ühendust ei loodud.`;
+            } catch (error) {
+                const veatekst = error instanceof Error
+                    ? error.message
+                    : "Tundmatu viga.";
+                const osalineLoendKuvatud =
+                    toodeteLoend.childElementCount > 0 || !toodeteLoend.hidden;
+                const eelvaadeLaadis = await laadiPoeEelvaade(null);
+
+                if (!eelvaadeLaadis) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: poe eelvaadet ei saanud turvaliselt laadida. ${veatekst}`;
+                    return;
+                }
+
+                if (!test.vigaOodatud) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: ${veatekst}`;
+                    return;
+                }
+
+                if (osalineLoendKuvatud) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: veateate kõrval kuvati osaline loend. ${veatekst}`;
+                    return;
+                }
+
+                olek.textContent =
+                    `Fixture-test õnnestus: vigane vastus tuvastati ja osalist loendit ei kuvatud. ${veatekst}`;
+            }
+        }
+
+        async function kontrolliLaadimisveaFixture() {
+            olek.textContent = "Kontrollin Supabase'i ühendust…";
+            let vigaLeiti = false;
+
+            try {
+                await window.HamarSupabaseTooted.laadi(looVigaseVastusegaKlient());
+            } catch (error) {
+                const veatekst = error instanceof Error ? error.message : String(error);
+                if (!veatekst.includes("Fixture'is simuleeritud laadimisviga.")) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: laaduri oodatud viga ei saabunud. ${veatekst}`;
+                    return;
+                }
+
+                vigaLeiti = true;
+                await kuvaYhenduseViga(error, true);
+            }
+
+            if (!vigaLeiti) {
+                olek.textContent =
+                    "Fixture-test ebaõnnestus: laaduri simuleeritud päringuviga jäi käsitlemata.";
+            }
+        }
+
+        async function kontrolliTühjaLaaduriFixture() {
+            olek.textContent = "Kontrollin tühja avaldatud toodete vastust ilma Supabase'iga ühendust loomata.";
+
+            try {
+                const andmed = await window.HamarSupabaseTooted.laadi(
+                    looVastusegaKlient({ data: [], error: null })
+                );
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
+
+                if (arv !== 0 || !await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Tühja vastuse käsitlemine ebaõnnestus.");
+                }
+
+                olek.textContent =
+                    "Tühja tulemuse test õnnestus: vastus on kehtiv, tooteid ei kuvata ja ostukorv säilib.";
+            } catch (error) {
+                olek.textContent =
+                    `Tühja tulemuse test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
+        }
+
+        async function kontrolliLaaduriFixture() {
+            olek.textContent = "Kontrollin laaduri SELECT-päringut; Supabase'iga ühendust ei looda.";
+
+            const päringuOlek = [];
+            const fakeKlient = {
+                from(tabel) {
+                    päringuOlek.push(["from", tabel]);
+                    return {
+                        select(valjad) {
+                            päringuOlek.push(["select", valjad]);
+                            return this;
+                        },
+                        eq(veerg, väärtus) {
+                            päringuOlek.push(["eq", veerg, väärtus]);
+                            return this;
+                        },
+                        order(veerg, valikud) {
+                            päringuOlek.push(["order", veerg, valikud.ascending]);
+                            return Promise.resolve({
+                                data: fixtureTestid.valid.andmed,
+                                error: null
+                            });
+                        }
+                    };
+                }
+            };
+
+            try {
+                const andmed = await window.HamarSupabaseTooted.laadi(fakeKlient);
+                const oodatudPäring = [
+                    ["from", "tooted"],
+                    ["select", "toote_kood, nimi, kirjeldus, hind"],
+                    ["eq", "avaldatud", true],
+                    ["order", "id", true]
+                ];
+
+                if (JSON.stringify(päringuOlek) !== JSON.stringify(oodatudPäring)) {
+                    throw new Error("Laadur ei teinud oodatud ainult-lugemise päringut.");
+                }
+
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
+                if (arv !== 3 || !await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Valideeritud toodete poe eelvaade ebaõnnestus.");
+                }
+
+                const raam = poeEelvaade;
+                const testSalvestus =
+                    raam.contentWindow.__ostukorviTestSalvestus;
+                const lisaNupp = raam.contentDocument.querySelector(
+                    '.lisa-ostukorvi[data-id="jaatis"]'
+                );
+
+                if (!testSalvestus || !lisaNupp) {
+                    throw new Error("Isoleeritud ostukorvi või jäätise lisamisnuppu ei leitud.");
+                }
+
+                const algneKorviTekst =
+                    raam.contentDocument.querySelector("#ostukorv p").textContent;
+                let viganeKataloogLükatiTagasi = false;
+                try {
+                    raam.contentWindow.hamarPood.uuendaTootekataloogi({
+                        jaatis: { nimi: "Jäätisekokteili küünal", hind: 2490 },
+                        latte: { nimi: "Piparkoogi-latte küünal", hind: 2990 },
+                        roos: { nimi: "", hind: 1990 }
+                    });
+                } catch {
+                    viganeKataloogLükatiTagasi = true;
+                }
+
+                const viganeVastusEiMuutnudPoodi =
+                    viganeKataloogLükatiTagasi &&
+                    raam.contentDocument.querySelectorAll(".toode").length === 3 &&
+                    raam.contentDocument.querySelector("#ostukorv p").textContent ===
+                        algneKorviTekst &&
+                    testSalvestus.kirjutused.length === 0 &&
+                    testSalvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                        testSalvestus.algneVäärtus;
+
+                if (!viganeVastusEiMuutnudPoodi) {
+                    throw new Error("Vigane kataloog muutis osaliselt poodi või ostukorvi.");
+                }
+
+                lisaNupp.click();
+                const salvestatudKorv = JSON.parse(
+                    testSalvestus.salvestus.getItem(OSTUKORVI_VOTI)
+                );
+                const kasutajatoimingSalvestasAinultMallu =
+                    testSalvestus.kirjutused.length === 1 &&
+                    salvestatudKorv.jaatis === 3 &&
+                    salvestatudKorv.latte === 1 &&
+                    salvestatudKorv.roos === 3;
+
+                if (!kasutajatoimingSalvestasAinultMallu) {
+                    throw new Error("Ostukorvitoiming ei piirdunud mälusimulatsiooniga.");
+                }
+
+                olek.textContent =
+                    "Laaduri test õnnestus: kolm toodet kuvati ja ostukorvitoiming salvestas ainult mälusimulatsiooni.";
+            } catch (error) {
+                olek.textContent =
+                    `Laaduri test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
+        }
+
+        async function kontrolliStaatilistPoodiFixture() {
+            olek.textContent =
+                "Kontrollin staatilist poodi olemasoleva tooted.js ja script.js abil isoleeritud mälus.";
+
+            if (!await laadiPoeEelvaade(null, true)) {
+                olek.textContent =
+                    "Staatilise poe test ebaõnnestus: isoleeritud poe eelvaadet ei saanud laadida.";
+                return;
+            }
+
+            const raam = poeEelvaade;
+            const dok = raam.contentDocument;
+            const kaardid = Array.from(dok.querySelectorAll(".toode"));
+            const oodatudTooted = [
+                ["jaatis", "Jäätisekokteili küünal", "24,90 €"],
+                ["latte", "Piparkoogi-latte küünal", "29,90 €"],
+                ["roos", "Roos klaasis", "19,90 €"]
+            ];
+            const kaardidKorras = kaardid.length === oodatudTooted.length &&
+                oodatudTooted.every(([kood, nimi, hind], indeks) => {
+                    const kaart = kaardid[indeks];
+                    return kaart.querySelector("button").dataset.id === kood &&
+                        kaart.querySelector("h3").textContent === nimi &&
+                        kaart.querySelector("p:last-of-type").textContent === hind;
+                });
+            const korvTekst = dok.querySelector("#ostukorv p").textContent;
+            const korvKorras =
+                korvTekst.includes("Jäätisekokteili küünal × 2 — 49,80 €") &&
+                korvTekst.includes("Piparkoogi-latte küünal × 1 — 29,90 €") &&
+                korvTekst.includes("Roos klaasis × 3 — 59,70 €") &&
+                korvTekst.includes("Kokku: 139,40 €");
+            const testSalvestus =
+                raam.contentWindow.__ostukorviTestSalvestus;
+            const salvestusKorras =
+                testSalvestus &&
+                testSalvestus.kirjutused.length === 0 &&
+                testSalvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                    testSalvestus.algneVäärtus;
+
+            olek.textContent = kaardidKorras && korvKorras && salvestusKorras
+                ? "Staatilise poe kontroll õnnestus: kolm toodet, hinnad ja taastatud ostukorv vastavad algsele; mälusimulatsioonis ei tehtud kirjutusi."
+                : "Staatilise poe kontroll ebaõnnestus: tooted, ostukorv või mälusimulatsioon ei vastanud oodatule.";
+        }
+
+        async function kontrolliOsaliseLaaduriFixture() {
+            olek.textContent =
+                "Kontrollin osalise asünkroonse kataloogi ja ostukorvi säilimist.";
+
+            try {
+                const { kataloog } = kuvaTooted(fixtureTestid.valid.andmed.slice(0, 1));
+                if (!await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Osalise kataloogiga poe eelvaade ebaõnnestus.");
+                }
+
+                const raam = poeEelvaade;
+                const salvestus =
+                    raam.contentWindow.__ostukorviTestSalvestus;
+                const korviTekst =
+                    raam.contentDocument.querySelector("#ostukorv p").textContent;
+                const korvSailis =
+                    korviTekst.includes("latte × 1 — toodet pole kataloogis; hinda ei arvutata") &&
+                    korviTekst.includes("roos × 3 — toodet pole kataloogis; hinda ei arvutata") &&
+                    salvestus.kirjutused.length === 0 &&
+                    salvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                        salvestus.algneVäärtus;
+
+                olek.textContent = korvSailis
+                    ? "Osalise kataloogi test õnnestus: puuduvad ostukorvi read ja kogused säilisid, hinda ei oletatud ega salvestusse kirjutatud."
+                    : "Osalise kataloogi test ebaõnnestus: ostukorv muutus või salvestusse kirjutati.";
+            } catch (error) {
+                olek.textContent =
+                    `Osalise kataloogi test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
+        }
+
+        function looVigaseVastusegaKlient() {
+            return looVastusegaKlient({
+                data: null,
+                error: new Error("Fixture'is simuleeritud laadimisviga.")
+            });
+        }
+
+        function looVastusegaKlient(vastus) {
+            return {
+                from() {
+                    return {
+                        select() {
+                            return this;
+                        },
+                        eq() {
+                            return this;
+                        },
+                        order() {
+                            return Promise.resolve(vastus);
+                        }
+                    };
+                }
+            };
+        }
+
+        async function kuvaYhenduseViga(error, fixture = false) {
+            const veatekst = error instanceof Error
+                ? error.message
+                : "Tundmatu viga.";
+            const eelvaadeLaadis = await laadiPoeEelvaade(null);
+
+            if (fixture) {
+                olek.textContent = eelvaadeLaadis
+                    ? `Fixture-test õnnestus: laadimisviga kuvati ning ostukorvi ei kirjutatud üle. ${veatekst}`
+                    : `Fixture-test ebaõnnestus: poe eelvaadet ei saanud laadida. ${veatekst}`;
+                return;
+            }
+
+            olek.textContent =
+                `Ühenduse kontroll ebaõnnestus: ${veatekst} Kontrolli Project URL-i, publishable-võtit, tabeli veerge ja RLS-reegleid.`;
+        }
+
+        async function laadiPoeEelvaade(kataloog, kasutaStaatilistKataloogi = false) {
+            eelvaateOlek.textContent = "Laadin isoleeritud poe eelvaadet…";
+            poeEelvaade.hidden = false;
+
+            const raam = poeEelvaade;
+            const stiiliUrl = new URL("style.css", window.location.href).href;
+            const skriptiUrl = new URL("script.js", window.location.href).href;
+            const laadimine = new Promise((resolve, reject) => {
+                raam.addEventListener("load", resolve, { once: true });
+                raam.addEventListener("error", () => reject(
+                    new Error("Poe eelvaate raami laadimine ebaõnnestus.")
+                ), { once: true });
+            });
+
+            raam.srcdoc = `<!DOCTYPE html>
+                <html lang="et">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <link rel="stylesheet" href="${stiiliUrl}">
+                    <title>Hämar – isoleeritud poe eelvaade</title>
+                </head>
+                <body>
+                    <header>
+                        <h1>Hämar</h1>
+                        <p>Käsitsi loodud valgus ja hubasus.</p>
+                    </header>
+                    <nav>
+                        <a href="#tooted">Küünlad</a>
+                        <a href="#ostukorv">Ostukorv</a>
+                    </nav>
+                    <main>
+                        <section id="avaleht">
+                            <div class="avalehe-sisu">
+                                <p class="avalehe-silt">Käsitööküünlad koju ja kingituseks</p>
+                                <h2>Valgus ja hubasus igasse hetke.</h2>
+                                <p>Avasta Hämara küünalde kollektsioon.</p>
+                                <a class="avalehe-link" href="#tooted">Avasta küünlad</a>
+                            </div>
+                        </section>
+                        <section id="tooted">
+                            <h2>Meie küünlad</h2>
+                            <p>Avasta Hämara küünalde kollektsioon.</p>
+                            <div class="tootevalik"></div>
+                        </section>
+                        <section id="ostukorv">
+                            <h2>Ostukorv</h2>
+                            <p>Sinu ostukorv on tühi.</p>
+                        </section>
+                    </main>
+                    <footer><p>© 2026 Hämar</p></footer>
+                </body>
+                </html>`;
+
+            try {
+                await laadimine;
+                const kirjutused = [];
+                const salvestatudAndmed = new Map([
+                    [OSTUKORVI_VOTI, TESTI_OSTUKORV]
+                ]);
+                const mälusalvestus = {
+                    getItem(võti) {
+                        return salvestatudAndmed.has(võti)
+                            ? salvestatudAndmed.get(võti)
+                            : null;
+                    },
+                    setItem(võti, väärtus) {
+                        const tekst = String(väärtus);
+                        kirjutused.push({ võti, väärtus: tekst });
+                        salvestatudAndmed.set(võti, tekst);
+                    }
+                };
+                const raamiAken = raam.contentWindow;
+                const raamiDokument = raam.contentDocument;
+                const vead = [];
+
+                Object.defineProperty(raamiAken, "localStorage", {
+                    configurable: true,
+                    value: mälusalvestus
+                });
+
+                if (raamiAken.localStorage !== mälusalvestus) {
+                    throw new Error(
+                        "Mälusimulatsiooni kontroll ebaõnnestus; script.js ei käivitatud."
+                    );
+                }
+
+                raamiAken.__ostukorviTestSalvestus = {
+                    algneVäärtus: TESTI_OSTUKORV,
+                    kirjutused,
+                    salvestus: mälusalvestus
+                };
+                raamiAken.addEventListener("error", (event) => {
+                    vead.push(event.message);
+                });
+
+                if (kasutaStaatilistKataloogi) {
+                    const kataloogiSkript = raamiDokument.createElement("script");
+                    kataloogiSkript.src = new URL("tooted.js", window.location.href).href;
+                    const kataloogiLaadimine = new Promise((resolve, reject) => {
+                        kataloogiSkript.onload = resolve;
+                        kataloogiSkript.onerror = () => reject(
+                            new Error("Olemasoleva tooted.js laadimine ebaõnnestus.")
+                        );
+                    });
+                    raamiDokument.head.appendChild(kataloogiSkript);
+                    await kataloogiLaadimine;
+                }
+
+                const poeSkript = raamiDokument.createElement("script");
+                poeSkript.src = skriptiUrl;
+                const skriptiLaadimine = new Promise((resolve, reject) => {
+                    poeSkript.onload = resolve;
+                    poeSkript.onerror = () => reject(
+                        new Error("Olemasoleva script.js laadimine ebaõnnestus.")
+                    );
+                });
+                raamiDokument.body.appendChild(poeSkript);
+                await skriptiLaadimine;
+
+                if (!kasutaStaatilistKataloogi) {
+                    if (!raamiAken.hamarPood ||
+                        typeof raamiAken.hamarPood.uuendaTootekataloogi !== "function") {
+                        throw new Error("Poe asünkroonse kataloogi API-d ei leitud.");
+                    }
+
+                    raamiAken.hamarPood.uuendaTootekataloogi(
+                        kataloog === null ? Object.create(null) : kataloog
+                    );
+                }
+
+                if (vead.length > 0) {
+                    throw new Error(`Poe eelvaate JavaScripti viga: ${vead[0]}`);
+                }
+
+                if (kirjutused.length !== 0 ||
+                    mälusalvestus.getItem(OSTUKORVI_VOTI) !== TESTI_OSTUKORV) {
+                    throw new Error(
+                        "Alglaadimine muutis isoleeritud ostukorvi; kirjutuskeeld ebaõnnestus."
+                    );
+                }
+
+                eelvaateOlek.textContent =
+                    "Eelvaade valmis. Päris localStorage'it ei kasutata; alglaadimisel tehti 0 ostukorvi kirjutust.";
+                return true;
+            } catch (error) {
+                eelvaateOlek.textContent =
+                    `Poe eelvaate laadimine ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+                return false;
+            }
+        }
+
+        function kuvaTooted(andmed) {
+            const valideeritud = window.HamarSupabaseTooted.valideeri(andmed);
+            return kuvaValideeritudTooted(valideeritud);
+        }
+
+        function kuvaValideeritudTooted(andmed) {
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
+
+            const read = document.createDocumentFragment();
+            const kataloog = Object.create(null);
+
+            for (const toode of andmed) {
+                kataloog[toode.toote_kood] = {
+                    nimi: toode.nimi,
+                    kirjeldus: toode.kirjeldus || "",
+                    hind: toode.hind
+                };
+                const rida = document.createElement("li");
+                const hindEurodes =
+                    (toode.hind / 100).toFixed(2).replace(".", ",") + " €";
+                rida.textContent =
+                    `${toode.toote_kood}: ${toode.nimi} — ${hindEurodes} (${toode.hind} senti)`;
+                read.appendChild(rida);
+            }
+
+            toodeteLoend.replaceChildren(read);
+            toodeteLoend.hidden = andmed.length === 0;
+            return { arv: andmed.length, kataloog };
+        }
+
         async function kontrolliYhendust() {
             olek.textContent = "Kontrollin Supabase'i ühendust…";
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
 
             try {
                 await laadiSupabaseTeek();
@@ -115,36 +728,26 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
                     }
                 );
 
-                const { data, error } = await klient
-                    .from("tooted")
-                    .select("id, nimi")
-                    .eq("avaldatud", true)
-                    .order("id", { ascending: true });
-
-                if (error) {
-                    throw error;
+                if (!window.HamarSupabaseTooted) {
+                    throw new Error("Supabase'i toodete laadurit ei leitud.");
                 }
 
-                if (data.length === 0) {
+                const andmed = await window.HamarSupabaseTooted.laadi(klient);
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
+
+                if (arv === 0) {
                     olek.textContent =
                         "Ühendus toimib, kuid avaldatud tooteid veel pole.";
+                    await laadiPoeEelvaade(kataloog);
                     return;
                 }
 
-                const read = document.createDocumentFragment();
-
-                for (const toode of data) {
-                    const rida = document.createElement("li");
-                    rida.textContent = `ID ${toode.id}: ${toode.nimi}`;
-                    read.appendChild(rida);
-                }
-
-                toodeteLoend.replaceChildren(read);
-                toodeteLoend.hidden = false;
-                olek.textContent = `Ühendus toimib. Leiti ${data.length} avaldatud toodet.`;
+                const eelvaadeLaadis = await laadiPoeEelvaade(kataloog);
+                olek.textContent = eelvaadeLaadis
+                    ? `Ühendus toimib. Leiti ${arv} avaldatud toodet.`
+                    : `Ühendus toimib, kuid poe eelvaade ebaõnnestus. Leiti ${arv} toodet.`;
             } catch (error) {
-                olek.textContent =
-                    `Ühenduse kontroll ebaõnnestus: ${error.message} Kontrolli Project URL-i, publishable-võtit, tabeli veerge ja RLS-reegleid.`;
+                await kuvaYhenduseViga(error);
             }
         }
     </script>
