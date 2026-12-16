@@ -296,3 +296,13 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - JavaScripti käivitumine kontrolliti brauseris. Node.js pole saadaval. `git diff --check` läbis.
 - Tööharu: `feat/issue-5-supabase-tooted`. Tööpuus on muudatused failides `script.js`, `ostukorv-test.html`, `Log.md` ja `HANDOFF.md`; commit'i ega push'i pole tehtud. Issue #5 on endiselt avatud.
 - Järgmine samm: oodata kasutaja ülevaatust ja kinnitust enne GitHubi salvestamist. Põhipoe Supabase'i ühendust, andmeid ega turvareegleid selles tööetapis ei muudetud.
+
+## Viimane seis – Supabase'i poe eelvaade – 16.12.2026
+
+- `supabase-proov.html` sisaldab nüüd eraldiseisvat poe eelvaadet, mis kasutab olemasolevat `style.css`-i ja `script.js`-i. Ostukorv on iframe'is mälusimulatsiooniga isoleeritud; päris `localStorage`-it ei kasutata.
+- Avaldatud toodete päring küsib ainult `toote_kood`, `nimi`, `kirjeldus` ja `hind` välju. See filtreerib `avaldatud = true`, kasutab publishable-võtit ning ei muuda Supabase'i andmeid ega RLS-reegleid.
+- Fixture-testid: kolm näidistoodet kuvati vastavate koodide ja sentidest eurodeks vormindatud hindadega. Vigase hinna ja korduva koodi korral osalist nimekirja ei kuvatud. Laadimisvea fixture simuleerib veateadet.
+- Päris päring õnnestus ja tagastas tühja loendi; see vastab teadaolevale seisule, kus kõik kolm toodet on avaldamata. Avaldatud päris tooteridade kuvamine jäi kontrollimata. Ostukorvi eelvaade ei muutnud oma algset mälusisu alglaadimisel.
+- `ostukorv-test.html` läbis 8/8 testi; poe eelvaates kontrolliti toote lisamist, koguse muutmist ja eemaldamist mälusimulatsioonis. 390 px ja 1280 px vaadetes ei esinenud horisontaalset ülevoolu.
+- `git diff --check` läbis. Muudatused on ainult `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; avalik `index.html` ning ostukorvi ja staatilise kataloogi failid jäid muutmata. Commit'i ega push'i pole tehtud; issue #5 on avatud.
+- Järgmine samm: oodata kasutaja kinnitust. Avaliku poe Supabase'i ühendust ei lülitata sisse enne eraldi otsust, eriti kuna päring tagastab hetkel tühja tulemuse.

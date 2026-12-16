@@ -363,3 +363,16 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - JavaScript käivitati brauseri testis. Node.js pole saadaval, seega `node --check` ei olnud võimalik. `git diff --check` läbis.
 - Muudetud failid: `script.js`, `ostukorv-test.html`, `Log.md` ja `HANDOFF.md`. Tööharu on `feat/issue-5-supabase-tooted`; commit'i ega push'i ei tehtud ning issue #5 jääb avatuks.
 - Järgmine samm: oodata kasutaja ülevaatust ja kinnitust enne muudatuste salvestamist GitHubi. Põhipoe Supabase'i ühendamine on endiselt eraldi pooleli.
+
+## Eraldiseisev Supabase'i poe eelvaade – 16.12.2026
+
+- Eesmärk: kontrollida avaldatud toodete päringu kuvamist olemasoleva poe kujunduse ja ostukorviloogikaga, muutmata avalikku veebilehte.
+- Muudatus: `supabase-proov.html` säilitab oma SELECT- ja fixture-testid ning lisab poe eelvaate iframe'i. Iframe kasutab olemasolevat `style.css` ja `script.js` faile; enne ostukorvikoodi laadimist paigaldatakse mälusimulatsioon. Avalikku `index.html`-i, `script.js`-i, `tooted.js`-i ega `style.css`-i ei muudetud.
+- Päring on ainult lugemiseks: küsitakse `toote_kood`, `nimi`, `kirjeldus` ja `hind`, filtreeritakse `avaldatud = true` ning järjestatakse `id` järgi. Kasutatakse olemasolevat publishable-võtit; koodid jäävad `jaatis`, `latte` ja `roos`; hinnad jäävad sentidesse.
+- Brauseritestid: `fixture=valid` kuvab kõik kolm toodet nimede, koodide ja õigete hindadega ning poe eelvaates. Eelvaate ostukorvi lisamine, koguse muutmine ja rea eemaldamine kirjutasid ainult mälusimulatsiooni. Alglaadimisel oli 0 kirjutust.
+- `invalid-price` ja `duplicate-code` fixture'id tuvastasid vastavad vead ega kuvanud osalist loendit. `load-error` fixture näitas laadimisolekut ja simuleeritud vea käsitlemist; see ei ole päris võrgukatkestuse test.
+- Päris Supabase'i SELECT õnnestus ja tagastas 0 avaldatud toodet, nagu eeldatud, sest kolm näidistoodet on avaldamata. Eelvaade säilitas mälus algse proovikorvi, ei kirjutanud seda üle ega arvutanud puuduvate toodete hindu. Päris Supabase'i tooteridade kuvamist ei kontrollitud.
+- Olemasolev `ostukorv-test.html` läbis uuesti 8/8 testi. Eelvaadet kontrolliti 390 px ja 1280 px vaadetes; horisontaalset ülevoolu ei esinenud. Iframe'i alglaadimisel ei tuvastatud JavaScripti viga.
+- Kontrollid: `git diff --check` läbis; Supabase'i andmeid, RLS-reegleid, põhipoe faile ega päris `localStorage`-it ei muudetud.
+- Tööharu on `feat/issue-5-supabase-tooted`, algne commit oli `7346e1a`. Selle tööetapi muudatusi ei commit'itud ega push'itud; issue #5 jääb avatuks.
+- Järgmine samm: oodata kasutaja ülevaatust. Avaliku poe ühendamine vajab eraldi kinnitust; praegune päring ei näita avaldamata tooteid.
