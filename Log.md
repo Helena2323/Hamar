@@ -376,3 +376,15 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Kontrollid: `git diff --check` läbis; Supabase'i andmeid, RLS-reegleid, põhipoe faile ega päris `localStorage`-it ei muudetud.
 - Tööharu on `feat/issue-5-supabase-tooted`, algne commit oli `7346e1a`. Selle tööetapi muudatusi ei commit'itud ega push'itud; issue #5 jääb avatuks.
 - Järgmine samm: oodata kasutaja ülevaatust. Avaliku poe ühendamine vajab eraldi kinnitust; praegune päring ei näita avaldamata tooteid.
+
+## Eraldiseisev Supabase'i tootelaadur – 16.12.2026
+
+- Eesmärk: eraldada avaldatud toodete ainult-lugemise päring ja vastuse valideerimine nii, et avalik pood ei käivita laadurit.
+- Muudatused: lisatud `supabase-tooted.js`, mis ekspordib `HamarSupabaseTooted.laadi(klient)` ja `HamarSupabaseTooted.valideeri(andmed)`. Laadur teeb ainult `SELECT`-i väljadele `toote_kood, nimi, kirjeldus, hind`, filtreerib `avaldatud = true` ning tagastab tulemuse alles pärast kogu vastuse valideerimist. Kinnitatud koodid `jaatis`, `latte` ja `roos` lubatakse; korduv või tühi kood, vigane nimi/kirjeldus või mittetäisarvuline/sendides negatiivne hind lükatakse tagasi. Tühi massiiv on korrektne vastus.
+- Laadur võtab olemasoleva Supabase'i kliendi argumendina; selles pole võtmeid, automaatset päringut, andmebaasi kirjutusi ega `localStorage`-i kasutust. Faili lisati ainult eraldiseisvale `supabase-proov.html` lehele; `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata.
+- Testid: `fixture=loader` kontrollis fake-kliendiga päringu tabelit, täpset `SELECT`-väljade loendit, avaldamisfiltrit ja järjestust; kolm toodet kuvati õigete nimede, koodide ja sentihindadega. `fixture=empty` kinnitas tühja vastuse kehtivust ning ostukorvi säilimist. `valid`, `invalid-price`, `duplicate-code` ja `load-error` fixture-testid läbisid; vigase vastuse korral ei kuvatud osalist loendit.
+- Päris Supabase'i päring käis läbi sama laaduri ja olemasoleva publishable-võtmega. Ühendus õnnestus ning tagastas 0 avaldatud toodet; andmeid ega RLS-reegleid ei muudetud. Eelvaate mälusimulatsioonis alglaadimise kirjutusi ei tehtud.
+- Olemasolev `ostukorv-test.html` läbis 8/8 testi. Laaduri süntaks ja käitumine kontrolliti brauseris; `node` pole keskkonnas saadaval. `git diff --check` läbis. Laaduris ei leitud localStorage'i ega kirjutuspäringute kasutust.
+- Muudetud failid: `supabase-tooted.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. Tööharu `feat/issue-5-supabase-tooted` oli alguses puhas ning sünkroonis GitHubiga. Commit'i ega push'i ei tehtud; issue #5 jääb avatuks.
+- Risk ja piirang: päris avaldatud tooteread ei olnud saadaval, seega nende kuvamist ei kontrollitud. Kõigi RLS-reeglite tingimusi pole auditeeritud. Avalik pood Supabase'iga ühendamata ja laadur automaatselt käivituvaks muutmata.
+- Järgmine samm: oodata muudatuste ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Avaliku poe ühendamine vajab eraldi otsust.

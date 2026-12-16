@@ -73,6 +73,7 @@
         <iframe id="poe-eelvaade" title="Hämara poe isoleeritud eelvaade" hidden></iframe>
     </main>
 
+    <script src="supabase-tooted.js"></script>
     <script>
         // Siia sobivad ainult Supabase'i Project URL ja publishable-võti.
         // Ära lisa siia secret- ega service_role-võtit.
@@ -88,7 +89,6 @@
             latte: 1,
             roos: 3
         });
-        const LUBATUD_TOOTEKOODID = new Set(["jaatis", "latte", "roos"]);
         const seadistusPuudub =
             SUPABASE_URL.startsWith("PASTA_") ||
             SUPABASE_PUBLISHABLE_KEY.startsWith("PASTA_");
@@ -160,6 +160,10 @@
         if (fixtureMode !== null) {
             if (fixtureMode === "load-error") {
                 kontrolliLaadimisveaFixture();
+            } else if (fixtureMode === "loader") {
+                kontrolliLaaduriFixture();
+            } else if (fixtureMode === "empty") {
+                kontrolliTühjaLaaduriFixture();
             } else {
                 kontrolliFixture(fixtureMode);
             }
@@ -189,7 +193,7 @@
 
             if (!Object.hasOwn(fixtureTestid, nimi)) {
                 olek.textContent =
-                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code või load-error.`;
+                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty või load-error.`;
                 return;
             }
 
@@ -248,8 +252,125 @@
 
         async function kontrolliLaadimisveaFixture() {
             olek.textContent = "Kontrollin Supabase'i ühendust…";
-            await new Promise((resolve) => setTimeout(resolve, 200));
-            await kuvaYhenduseViga(new Error("Fixture'is simuleeritud laadimisviga."), true);
+            let vigaLeiti = false;
+
+            try {
+                await window.HamarSupabaseTooted.laadi(looVigaseVastusegaKlient());
+            } catch (error) {
+                const veatekst = error instanceof Error ? error.message : String(error);
+                if (!veatekst.includes("Fixture'is simuleeritud laadimisviga.")) {
+                    olek.textContent =
+                        `Fixture-test ebaõnnestus: laaduri oodatud viga ei saabunud. ${veatekst}`;
+                    return;
+                }
+
+                vigaLeiti = true;
+                await kuvaYhenduseViga(error, true);
+            }
+
+            if (!vigaLeiti) {
+                olek.textContent =
+                    "Fixture-test ebaõnnestus: laaduri simuleeritud päringuviga jäi käsitlemata.";
+            }
+        }
+
+        async function kontrolliTühjaLaaduriFixture() {
+            olek.textContent = "Kontrollin tühja avaldatud toodete vastust ilma Supabase'iga ühendust loomata.";
+
+            try {
+                const andmed = await window.HamarSupabaseTooted.laadi(
+                    looVastusegaKlient({ data: [], error: null })
+                );
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
+
+                if (arv !== 0 || !await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Tühja vastuse käsitlemine ebaõnnestus.");
+                }
+
+                olek.textContent =
+                    "Tühja tulemuse test õnnestus: vastus on kehtiv, tooteid ei kuvata ja ostukorv säilib.";
+            } catch (error) {
+                olek.textContent =
+                    `Tühja tulemuse test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
+        }
+
+        async function kontrolliLaaduriFixture() {
+            olek.textContent = "Kontrollin laaduri SELECT-päringut; Supabase'iga ühendust ei looda.";
+
+            const päringuOlek = [];
+            const fakeKlient = {
+                from(tabel) {
+                    päringuOlek.push(["from", tabel]);
+                    return {
+                        select(valjad) {
+                            päringuOlek.push(["select", valjad]);
+                            return this;
+                        },
+                        eq(veerg, väärtus) {
+                            päringuOlek.push(["eq", veerg, väärtus]);
+                            return this;
+                        },
+                        order(veerg, valikud) {
+                            päringuOlek.push(["order", veerg, valikud.ascending]);
+                            return Promise.resolve({
+                                data: fixtureTestid.valid.andmed,
+                                error: null
+                            });
+                        }
+                    };
+                }
+            };
+
+            try {
+                const andmed = await window.HamarSupabaseTooted.laadi(fakeKlient);
+                const oodatudPäring = [
+                    ["from", "tooted"],
+                    ["select", "toote_kood, nimi, kirjeldus, hind"],
+                    ["eq", "avaldatud", true],
+                    ["order", "id", true]
+                ];
+
+                if (JSON.stringify(päringuOlek) !== JSON.stringify(oodatudPäring)) {
+                    throw new Error("Laadur ei teinud oodatud ainult-lugemise päringut.");
+                }
+
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
+                if (arv !== 3 || !await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Valideeritud toodete poe eelvaade ebaõnnestus.");
+                }
+
+                olek.textContent =
+                    "Laaduri test õnnestus: küsiti ainult neli lubatud välja, filtreeriti avaldatud tooted ning kasutati kolme fixture-toodet.";
+            } catch (error) {
+                olek.textContent =
+                    `Laaduri test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
+        }
+
+        function looVigaseVastusegaKlient() {
+            return looVastusegaKlient({
+                data: null,
+                error: new Error("Fixture'is simuleeritud laadimisviga.")
+            });
+        }
+
+        function looVastusegaKlient(vastus) {
+            return {
+                from() {
+                    return {
+                        select() {
+                            return this;
+                        },
+                        eq() {
+                            return this;
+                        },
+                        order() {
+                            return Promise.resolve(vastus);
+                        }
+                    };
+                }
+            };
         }
 
         async function kuvaYhenduseViga(error, fixture = false) {
@@ -405,49 +526,18 @@
         }
 
         function kuvaTooted(andmed) {
+            const valideeritud = window.HamarSupabaseTooted.valideeri(andmed);
+            return kuvaValideeritudTooted(valideeritud);
+        }
+
+        function kuvaValideeritudTooted(andmed) {
             toodeteLoend.replaceChildren();
             toodeteLoend.hidden = true;
 
-            if (!Array.isArray(andmed)) {
-                throw new Error("Supabase tagastas oodatud loendi asemel vigase vastuse.");
-            }
-
-            const koodid = new Set();
             const read = document.createDocumentFragment();
             const kataloog = Object.create(null);
 
             for (const toode of andmed) {
-                if (!toode || typeof toode !== "object") {
-                    throw new Error("Toote andmed on vigased.");
-                }
-
-                if (typeof toode.toote_kood !== "string" ||
-                    toode.toote_kood.trim() === "") {
-                    throw new Error("Toote toote_kood peab olema mittetühi tekst.");
-                }
-
-                if (!LUBATUD_TOOTEKOODID.has(toode.toote_kood)) {
-                    throw new Error(`Tundmatu tootekood: ${toode.toote_kood}`);
-                }
-
-                if (koodid.has(toode.toote_kood)) {
-                    throw new Error(`Päring tagastas korduva tootekoodi: ${toode.toote_kood}`);
-                }
-
-                if (typeof toode.nimi !== "string" || toode.nimi.trim() === "") {
-                    throw new Error(`Toote ${toode.toote_kood} nimi peab olema mittetühi tekst.`);
-                }
-
-                if (toode.kirjeldus !== null &&
-                    typeof toode.kirjeldus !== "string") {
-                    throw new Error(`Toote ${toode.toote_kood} kirjeldus peab olema tekst või NULL.`);
-                }
-
-                if (!Number.isSafeInteger(toode.hind) || toode.hind < 0) {
-                    throw new Error(`Toote ${toode.toote_kood} hind peab olema täisarv sentides.`);
-                }
-
-                koodid.add(toode.toote_kood);
                 kataloog[toode.toote_kood] = {
                     nimi: toode.nimi,
                     kirjeldus: toode.kirjeldus || "",
@@ -491,21 +581,12 @@
                     }
                 );
 
-                const { data, error } = await klient
-                    .from("tooted")
-                    .select("toote_kood, nimi, kirjeldus, hind")
-                    .eq("avaldatud", true)
-                    .order("id", { ascending: true });
-
-                if (error) {
-                    throw error;
+                if (!window.HamarSupabaseTooted) {
+                    throw new Error("Supabase'i toodete laadurit ei leitud.");
                 }
 
-                if (!Array.isArray(data)) {
-                    throw new Error("Supabase tagastas oodatud loendi asemel vigase vastuse.");
-                }
-
-                const { arv, kataloog } = kuvaTooted(data);
+                const andmed = await window.HamarSupabaseTooted.laadi(klient);
+                const { arv, kataloog } = kuvaValideeritudTooted(andmed);
 
                 if (arv === 0) {
                     olek.textContent =

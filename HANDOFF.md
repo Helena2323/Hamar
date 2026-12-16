@@ -306,3 +306,14 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - `ostukorv-test.html` läbis 8/8 testi; poe eelvaates kontrolliti toote lisamist, koguse muutmist ja eemaldamist mälusimulatsioonis. 390 px ja 1280 px vaadetes ei esinenud horisontaalset ülevoolu.
 - `git diff --check` läbis. Muudatused on ainult `supabase-proov.html`, `Log.md` ja `HANDOFF.md`; avalik `index.html` ning ostukorvi ja staatilise kataloogi failid jäid muutmata. Commit'i ega push'i pole tehtud; issue #5 on avatud.
 - Järgmine samm: oodata kasutaja kinnitust. Avaliku poe Supabase'i ühendust ei lülitata sisse enne eraldi otsust, eriti kuna päring tagastab hetkel tühja tulemuse.
+
+## Viimane seis – eraldiseisev Supabase'i tootelaadur – 16.12.2026
+
+- Lisatud `supabase-tooted.js` ekspordib funktsioonid `HamarSupabaseTooted.laadi(klient)` ja `HamarSupabaseTooted.valideeri(andmed)`. Laadur teeb ainult `SELECT`-päringu väljadele `toote_kood, nimi, kirjeldus, hind`, filtreerib `avaldatud = true` ning valideerib terve vastuse enne selle tagastamist.
+- Laadur võtab Supabase'i kliendi argumendina, kasutades `supabase-proov.html` olemasolevat kliendiloomet ja publishable-võtit. Laadur ise ei sisalda võtmeid, ei käivita päringut automaatselt, ei kirjuta andmebaasi ega kasuta `localStorage`-it.
+- Tühja vastust käsitletakse kehtiva tulemusena. Kood peab olema mittetühi, unikaalne ja üks olemasolevatest (`jaatis`, `latte`, `roos`); hind peab olema mittenegatiivne täisarv sentides. Vigase vastuse korral ei väljastata osalist kataloogi.
+- `supabase-proov.html` kasutab nüüd uut laadurit. Brauseris läbisid `loader`, `empty`, `valid`, `invalid-price`, `duplicate-code` ja `load-error` fixture-testid. Päris Supabase'i SELECT tagastas 0 avaldatud toodet. Eelvaade kasutas mälusalvestust ning alglaadimisel tehti 0 ostukorvi kirjutust.
+- `ostukorv-test.html` läbis 8/8 testi. Laaduri käivitumine kontrolliti brauseris; `node` pole saadaval. `git diff --check` läbis.
+- Muudetud on ainult `supabase-tooted.js`, `supabase-proov.html`, `Log.md` ja `HANDOFF.md`. `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata. Supabase'i andmeid ega RLS-reegleid ei muudetud; commit'i ega push'i pole tehtud.
+- Piirang: päris avaldatud tooteridu pole, mistõttu päris ridade kuvamine jäi kontrollimata. RLS-poliitikate kõiki tingimusi pole auditeeritud. Avaliku poe ühendamist ega laaduri automaatset käivitamist pole tehtud.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Avaliku poe ühendus vajab eraldi luba.
