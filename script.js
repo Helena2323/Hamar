@@ -1,8 +1,8 @@
 const OSTUKORVI_VOTI = "hamar-ostukorv";
 const OODATUD_TOOTEKOODID = ["jaatis", "latte", "roos"];
 const tootevalik = document.querySelector(".tootevalik");
-const kataloog = typeof tooted === "undefined" ? null : tooted;
-const kataloogKehtiv =
+let kataloog = typeof tooted === "undefined" ? null : tooted;
+let kataloogKehtiv =
     kataloog !== null &&
     typeof kataloog === "object" &&
     !Array.isArray(kataloog);
@@ -12,20 +12,71 @@ function kasToodeKehtiv(toode) {
         toode &&
         typeof toode === "object" &&
         typeof toode.nimi === "string" &&
+        toode.nimi.trim() !== "" &&
         Number.isSafeInteger(toode.hind) &&
         toode.hind >= 0
     );
 }
 
-const kataloogTaielik = kataloogKehtiv &&
+function valideeriTootekataloog(uusKataloog) {
+    if (!uusKataloog ||
+        typeof uusKataloog !== "object" ||
+        Array.isArray(uusKataloog)) {
+        throw new Error("Tootekataloog peab olema objekt.");
+    }
+
+    const valideeritud = Object.create(null);
+
+    for (const [id, toode] of Object.entries(uusKataloog)) {
+        if (!OODATUD_TOOTEKOODID.includes(id)) {
+            throw new Error(`Tundmatu tootekood: ${id}`);
+        }
+
+        if (!kasToodeKehtiv(toode)) {
+            throw new Error(`Toote ${id} nimi või sendihind on vigane.`);
+        }
+
+        if (toode.kirjeldus !== undefined &&
+            toode.kirjeldus !== null &&
+            typeof toode.kirjeldus !== "string") {
+            throw new Error(`Toote ${id} kirjeldus peab olema tekst või NULL.`);
+        }
+
+        valideeritud[id] = {
+            nimi: toode.nimi,
+            kirjeldus: typeof toode.kirjeldus === "string"
+                ? toode.kirjeldus
+                : "",
+            hind: toode.hind
+        };
+    }
+
+    return valideeritud;
+}
+
+let kataloogTaielik = kataloogKehtiv &&
     OODATUD_TOOTEKOODID.every((id) =>
         Object.hasOwn(kataloog, id) && kasToodeKehtiv(kataloog[id])
     );
 const ostukorviLaadimiseTulemus = loeOstukorv();
 const ostukorv = ostukorviLaadimiseTulemus.korv;
-const ostukorviMuudetav =
+let ostukorviMuudetav =
     ostukorviLaadimiseTulemus.salvestusKehtiv && kataloogTaielik;
 let ostukorviTeade = null;
+
+function uuendaTootekataloogi(uusKataloog) {
+    const valideeritud = valideeriTootekataloog(uusKataloog);
+    kataloog = valideeritud;
+    kataloogKehtiv = true;
+    kataloogTaielik = OODATUD_TOOTEKOODID.every((id) =>
+        Object.hasOwn(kataloog, id) && kasToodeKehtiv(kataloog[id])
+    );
+    ostukorviMuudetav =
+        ostukorviLaadimiseTulemus.salvestusKehtiv && kataloogTaielik;
+
+    kuvaTootevalik();
+    kuvaOstukorv();
+}
 
 function loeOstukorv() {
     let salvestatud;
@@ -303,6 +354,10 @@ function kuvaOstukorv() {
         sisu.append(document.createElement("br"), teade);
     }
 }
+
+window.hamarPood = Object.freeze({
+    uuendaTootekataloogi
+});
 
 kuvaTootevalik();
 kuvaOstukorv();

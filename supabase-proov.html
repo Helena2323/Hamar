@@ -166,6 +166,8 @@
                 kontrolliTühjaLaaduriFixture();
             } else if (fixtureMode === "static-baseline") {
                 kontrolliStaatilistPoodiFixture();
+            } else if (fixtureMode === "partial") {
+                kontrolliOsaliseLaaduriFixture();
             } else {
                 kontrolliFixture(fixtureMode);
             }
@@ -195,7 +197,7 @@
 
             if (!Object.hasOwn(fixtureTestid, nimi)) {
                 olek.textContent =
-                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty, static-baseline või load-error.`;
+                    `Tundmatu fixture-test "${nimi}". Kasuta: valid, invalid-price, duplicate-code, loader, empty, partial, static-baseline või load-error.`;
                 return;
             }
 
@@ -353,6 +355,32 @@
                     throw new Error("Isoleeritud ostukorvi või jäätise lisamisnuppu ei leitud.");
                 }
 
+                const algneKorviTekst =
+                    raam.contentDocument.querySelector("#ostukorv p").textContent;
+                let viganeKataloogLükatiTagasi = false;
+                try {
+                    raam.contentWindow.hamarPood.uuendaTootekataloogi({
+                        jaatis: { nimi: "Jäätisekokteili küünal", hind: 2490 },
+                        latte: { nimi: "Piparkoogi-latte küünal", hind: 2990 },
+                        roos: { nimi: "", hind: 1990 }
+                    });
+                } catch {
+                    viganeKataloogLükatiTagasi = true;
+                }
+
+                const viganeVastusEiMuutnudPoodi =
+                    viganeKataloogLükatiTagasi &&
+                    raam.contentDocument.querySelectorAll(".toode").length === 3 &&
+                    raam.contentDocument.querySelector("#ostukorv p").textContent ===
+                        algneKorviTekst &&
+                    testSalvestus.kirjutused.length === 0 &&
+                    testSalvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                        testSalvestus.algneVäärtus;
+
+                if (!viganeVastusEiMuutnudPoodi) {
+                    throw new Error("Vigane kataloog muutis osaliselt poodi või ostukorvi.");
+                }
+
                 lisaNupp.click();
                 const salvestatudKorv = JSON.parse(
                     testSalvestus.salvestus.getItem(OSTUKORVI_VOTI)
@@ -417,6 +445,37 @@
             olek.textContent = kaardidKorras && korvKorras && salvestusKorras
                 ? "Staatilise poe kontroll õnnestus: kolm toodet, hinnad ja taastatud ostukorv vastavad algsele; mälusimulatsioonis ei tehtud kirjutusi."
                 : "Staatilise poe kontroll ebaõnnestus: tooted, ostukorv või mälusimulatsioon ei vastanud oodatule.";
+        }
+
+        async function kontrolliOsaliseLaaduriFixture() {
+            olek.textContent =
+                "Kontrollin osalise asünkroonse kataloogi ja ostukorvi säilimist.";
+
+            try {
+                const { kataloog } = kuvaTooted(fixtureTestid.valid.andmed.slice(0, 1));
+                if (!await laadiPoeEelvaade(kataloog)) {
+                    throw new Error("Osalise kataloogiga poe eelvaade ebaõnnestus.");
+                }
+
+                const raam = poeEelvaade;
+                const salvestus =
+                    raam.contentWindow.__ostukorviTestSalvestus;
+                const korviTekst =
+                    raam.contentDocument.querySelector("#ostukorv p").textContent;
+                const korvSailis =
+                    korviTekst.includes("latte × 1 — toodet pole kataloogis; hinda ei arvutata") &&
+                    korviTekst.includes("roos × 3 — toodet pole kataloogis; hinda ei arvutata") &&
+                    salvestus.kirjutused.length === 0 &&
+                    salvestus.salvestus.getItem(OSTUKORVI_VOTI) ===
+                        salvestus.algneVäärtus;
+
+                olek.textContent = korvSailis
+                    ? "Osalise kataloogi test õnnestus: puuduvad ostukorvi read ja kogused säilisid, hinda ei oletatud ega salvestusse kirjutatud."
+                    : "Osalise kataloogi test ebaõnnestus: ostukorv muutus või salvestusse kirjutati.";
+            } catch (error) {
+                olek.textContent =
+                    `Osalise kataloogi test ebaõnnestus: ${error instanceof Error ? error.message : "Tundmatu viga."}`;
+            }
         }
 
         function looVigaseVastusegaKlient() {
@@ -568,11 +627,6 @@
                     });
                     raamiDokument.head.appendChild(kataloogiSkript);
                     await kataloogiLaadimine;
-                } else if (kataloog !== null) {
-                    const kataloogiSkript = raamiDokument.createElement("script");
-                    kataloogiSkript.textContent =
-                        `const tooted = ${JSON.stringify(kataloog)};`;
-                    raamiDokument.head.appendChild(kataloogiSkript);
                 }
 
                 const poeSkript = raamiDokument.createElement("script");
@@ -585,6 +639,17 @@
                 });
                 raamiDokument.body.appendChild(poeSkript);
                 await skriptiLaadimine;
+
+                if (!kasutaStaatilistKataloogi) {
+                    if (!raamiAken.hamarPood ||
+                        typeof raamiAken.hamarPood.uuendaTootekataloogi !== "function") {
+                        throw new Error("Poe asünkroonse kataloogi API-d ei leitud.");
+                    }
+
+                    raamiAken.hamarPood.uuendaTootekataloogi(
+                        kataloog === null ? Object.create(null) : kataloog
+                    );
+                }
 
                 if (vead.length > 0) {
                     throw new Error(`Poe eelvaate JavaScripti viga: ${vead[0]}`);

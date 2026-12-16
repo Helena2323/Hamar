@@ -329,3 +329,12 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Eelvaade kasutab päris poe kataloogi, skripti ja kujundust, kuid selle iframe'i markup on lihtsustatud ega ole täielik `index.html` koopia. Avaliku lehe täielik visuaalne regressioonikontroll jääb tulevasse etappi.
 - URL-i `fixture` parameeter ei ole turvapiir. Kui proovileht on avalikult majutatud, kontrollivad loetavaid Supabase'i ridu publishable-võti ja RLS. RLS-reeglite kõiki tingimusi pole auditeeritud; päris avaldatud ridasid pole kuvamiseks saadaval.
 - Järgmine samm: oodata kasutaja kinnitust GitHubi salvestamiseks. Avaliku poe Supabase'i käivitamine vajab uut eraldi kinnitust ja eelnevat RLS-i kontrolli.
+
+## Viimane seis – asünkroonse kataloogi ettevalmistus – 16.12.2026
+
+- `script.js` pakub nüüd `window.hamarPood.uuendaTootekataloogi(kataloog)` API-t. See valideerib kogu kataloogi enne selle kasutamist, uuendab poe vaadet mälus ning ei kirjuta kataloogi laadimisel ega kuvamisel ostukorvi.
+- Tühi või osaline kataloog ei kustuta ostukorvi. Puuduvad tootekoodid ja kogused kuvatakse edasi ilma oletusliku hinnata; ostukorvitoimingud on kuni täieliku kataloogini välja lülitatud. Vigane kataloog lükatakse tervikuna tagasi enne poe oleku muutmist.
+- `supabase-proov.html` kontrollib nüüd API-t pärast poe skripti laadimist; staatilise regressiooni korral kasutatakse endiselt tegelikku `tooted.js` faili. Testostukorv on jätkuvalt enne `script.js` käivitamist mälus isoleeritud.
+- Brauseris läbisid `static-baseline`, `loader`, `valid`, `empty`, `partial`, `invalid-price`, `duplicate-code` ja `load-error`. `ostukorv-test.html`: 8/8 testi. Staatilise poe hinnad ja korvi taastamine jäid ootuspäraseks; andmebaasi ja päris `localStorage`-it ei muudetud.
+- `index.html`, `tooted.js`, `style.css` ja `supabase-tooted.js` jäid muutmata. Supabase'i laadimine pole avalikus poes aktiveeritud. `git diff --check` läbis. Commit'i ega push'i pole tehtud; issue #5 jääb avatuks.
+- Järgmine samm: oodata kasutaja ülevaatust ja GitHubi salvestamiseks eraldi kinnitust. Enne võimalikku avaliku poe aktiveerimist kontrollida RLS-i lugemistingimusi ja lahendada tühja tulemuse ning võrgutõrke käsitlemine nii, et avaldamata staatilist kataloogi ei näidata Supabase'i varuvariandina.
