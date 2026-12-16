@@ -315,3 +315,19 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Pooleli: veebilehe Supabase'iga ühendamine. Järgmine kord jätkata `tooted.js` andmete lugemise ja `script.js` ostukorvi laadimise järjekorra kavandamisest; säilitada ostukorvi tootekoodid, sendihinnad, kujundus ja olemasolevad ostukorvid.
 - Avatud tähelepanek: kõik kolm päris näidistoodet on avaldamata, seega avaldatud toodete anonüümne päring neid ei tagasta. Nende avaldamine vajab kasutaja eraldi kinnitust.
 - Täna ei muudetud veebilehe koodi, Supabase'i andmeid ega turvareegleid. Issue #5 jääb pooleli.
+
+## 16.12.2026 – Supabase'i tootepäringu eraldiseisev proovileht
+
+- Eesmärk: täiendada ainult `supabase-proov.html` lehte avaldatud toodete lugemise ja vastuse väljade tüübi kontrollimiseks.
+- Muudatused: proovileht küsib nüüd ainult `toote_kood`, `nimi` ja `hind` välju tingimusega `avaldatud = true`; kontrollib koodi teksti- ja hinna täisarvu tüüpi, kuvab hinna eurodes ja sentides ning käsitleb tühja tulemust ja vigu selgete olekutena.
+- Turvapiirangud: kasutatakse ainult olemasolevat `sb_publishable_` avalikku võtit; Supabase'i päring on ainult lugemiseks. Põhipoe faile, `localStorage`-it, andmeid ega RLS-reegleid ei muudetud.
+- Kontrollid: töö alguses oli tööpuu puhas. `git diff --check` läbis (exit 0). Muudetud proovilehelt ei leitud kirjutuspäringu meetodeid, `localStorage`-it ega `innerHTML`-i. Node.js pole saadaval, seega JavaScripti süntaksikontrolli ei tehtud; päris brauseripäringut pole veel käivitatud.
+- Tulemus ja piirang: kasutaja kinnituse järgi on kõik kolm toodet avaldamata, seega peab päris anonüümne päring praegu tagastama tühja loendi. Ühenduse edukat andmeridade kuvamist ei saa nende ridadega kinnitada ilma andmeid avaldamata; andmebaasi muutmist ei tehtud.
+- Järgmine samm: avada eraldiseisev proovileht Live Serveriga ja kontrollida laadimis-, tühja tulemuse ning veaolekut. Andmetüübi ja kaardi kuvamist saab kontrollida ainult eraldatud testvastusega; päris tooteid ei avaldata.
+
+## Supabase'i proovilehe brauseritest – 16.12.2026
+
+- Testikeskkond ja tulemus (kasutaja edastatud): `supabase-proov.html` avati brauseris Live Serveriga. Leht teatas: „Ühendus toimib, kuid avaldatud tooteid veel pole.“
+- Järeldus: anonüümse Supabase'i lugemispäringu käivitumine ja tühja tulemuse kuvamine õnnestusid. Tulemus vastab tabeli hetkeseisule, kus kõik kolm toodet on `avaldatud = false`.
+- Testi ulatus: toodete hindade kuvamist, päringu veaolekut ega ostukorvi toimimist selle testiga ei kontrollitud. Põhipoe faile, Supabase'i andmeid ega RLS-reegleid ei muudetud.
+- Järgmine samm: positiivse tooteloendi ja hinnavormingu testimiseks kasutada eraldatud testvastust; päris tooteid ei avaldata ilma eraldi kinnituseta.

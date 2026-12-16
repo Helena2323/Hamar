@@ -52,7 +52,7 @@
 <body>
     <main>
         <h1>HÄMAR – Supabase'i ühenduse proov</h1>
-        <p>See leht loeb avaldatud toodete ID-d ja nimed tabelist <code>public.tooted</code>. Andmeid ei muudeta.</p>
+        <p>See leht loeb ainult avaldatud toodete koode, nimesid ja hindu tabelist <code>public.tooted</code>. Andmeid ei muudeta.</p>
         <p id="status" role="status" aria-live="polite">Ühendust pole veel kontrollitud.</p>
         <ul id="tooted" hidden></ul>
     </main>
@@ -60,24 +60,22 @@
     <script>
         // Siia sobivad ainult Supabase'i Project URL ja publishable-võti.
         // Ära lisa siia secret- ega service_role-võtit.
-       
-const SUPABASE_URL = "https://opzosebdxyhowkefntkc.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN";
+        const SUPABASE_URL = "https://opzosebdxyhowkefntkc.supabase.co";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN";
         const olek = document.querySelector("#status");
         const toodeteLoend = document.querySelector("#tooted");
-        const secretVotiSisestatud =
-            SUPABASE_PUBLISHABLE_KEY.startsWith("sb_secret_");
         const seadistusPuudub =
             SUPABASE_URL.startsWith("PASTA_") ||
             SUPABASE_PUBLISHABLE_KEY.startsWith("PASTA_");
+        const publishableVotiPuudub =
+            !SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_");
 
-        if (secretVotiSisestatud) {
-            olek.textContent =
-                "Sisestatud võti on secret-võti. Asenda see Supabase'i publishable-võtmega.";
-        } else if (seadistusPuudub) {
+        if (seadistusPuudub) {
             olek.textContent =
                 "Project URL või publishable-võti puudub. Lisa puuduv väärtus Supabase'i seadistustest.";
+        } else if (publishableVotiPuudub) {
+            olek.textContent =
+                "Seadistusviga: kasuta ainult Supabase'i sb_publishable_ võtmega algavat avalikku võtit.";
         } else {
             kontrolliYhendust();
         }
@@ -94,6 +92,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
 
         async function kontrolliYhendust() {
             olek.textContent = "Kontrollin Supabase'i ühendust…";
+            toodeteLoend.replaceChildren();
+            toodeteLoend.hidden = true;
 
             try {
                 await laadiSupabaseTeek();
@@ -117,12 +117,16 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
 
                 const { data, error } = await klient
                     .from("tooted")
-                    .select("id, nimi")
+                    .select("toote_kood, nimi, hind")
                     .eq("avaldatud", true)
                     .order("id", { ascending: true });
 
                 if (error) {
                     throw error;
+                }
+
+                if (!Array.isArray(data)) {
+                    throw new Error("Supabase tagastas oodatud loendi asemel vigase vastuse.");
                 }
 
                 if (data.length === 0) {
@@ -131,11 +135,33 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
                     return;
                 }
 
+                const koodid = new Set();
                 const read = document.createDocumentFragment();
 
                 for (const toode of data) {
+                    if (typeof toode.toote_kood !== "string" ||
+                        toode.toote_kood.trim() === "") {
+                        throw new Error("Toote toote_kood peab olema mittetühi tekst.");
+                    }
+
+                    if (koodid.has(toode.toote_kood)) {
+                        throw new Error(`Päring tagastas korduva tootekoodi: ${toode.toote_kood}`);
+                    }
+
+                    if (typeof toode.nimi !== "string") {
+                        throw new Error(`Toote ${toode.toote_kood} nimi peab olema tekst.`);
+                    }
+
+                    if (!Number.isSafeInteger(toode.hind) || toode.hind < 0) {
+                        throw new Error(`Toote ${toode.toote_kood} hind peab olema täisarv sentides.`);
+                    }
+
+                    koodid.add(toode.toote_kood);
                     const rida = document.createElement("li");
-                    rida.textContent = `ID ${toode.id}: ${toode.nimi}`;
+                    const hindEurodes =
+                        (toode.hind / 100).toFixed(2).replace(".", ",") + " €";
+                    rida.textContent =
+                        `${toode.toote_kood}: ${toode.nimi} — ${hindEurodes} (${toode.hind} senti)`;
                     read.appendChild(rida);
                 }
 
@@ -143,8 +169,11 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ret_6836GV-tMOfpOaOxiA_tEu-GgGN
                 toodeteLoend.hidden = false;
                 olek.textContent = `Ühendus toimib. Leiti ${data.length} avaldatud toodet.`;
             } catch (error) {
+                const veatekst = error instanceof Error
+                    ? error.message
+                    : "Tundmatu viga.";
                 olek.textContent =
-                    `Ühenduse kontroll ebaõnnestus: ${error.message} Kontrolli Project URL-i, publishable-võtit, tabeli veerge ja RLS-reegleid.`;
+                    `Ühenduse kontroll ebaõnnestus: ${veatekst} Kontrolli Project URL-i, publishable-võtit, tabeli veerge ja RLS-reegleid.`;
             }
         }
     </script>
