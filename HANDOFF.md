@@ -277,3 +277,13 @@ Kontroll: AGENTS.md juhiseid täiendati olemasolevaid punkte dubleerimata. Muuda
 - Fixture-režiimi brauserikontroll ei näidanud väliseid ressursipäringuid; fixture kasutab mälus olevaid andmeid ega laadinud Supabase'i teeki. Tavaline päringu URL säilitas Supabase'i ühenduse ning tagastas oodatud tühja tulemuse teate.
 - `localStorage`-it, andmebaasi, RLS-reegleid ega põhipoe faile ei muudetud. Node.js pole saadaval; JavaScript käivitati ja testiti brauseris.
 - Järgmine samm: käivita Live Serveris `?fixture=valid`, `?fixture=invalid-price` ja `?fixture=duplicate-code`. Tavapärase Supabase'i lugemise kontrollimiseks ava URL ilma `fixture` parameetrita.
+
+## Ostukorvi isoleeritud testlahendus – 16.12.2026
+
+- Lisati `ostukorv-test.html`. See laadib olemasoleva `script.js` eraldi iframe'i ning paigaldab ja kontrollib enne skripti käivitamist mälus oleva `localStorage`-simulaatori. Harness ei kasuta Supabase'i ega ühtegi uut sõltuvust.
+- Brauseritestide tulemus: 3 läbitud, 5 ebaõnnestunud. Läbisid salvestatud ostukorvi taastamine, mälus oleva ostukorvi puutumatus kataloogi laadimise vea simulatsioonis ning lisamisnupu toimingu salvestamine ja taastamine uuel laadimisel.
+- Ebaõnnestumised: alglaadimine kirjutas salvestuse korra üle; tühi kataloog muutis korvi `{}`-ks; osaline kataloog jättis alles ainult `jaatis` rea; vigane JSON asendati `{}`-ga. Puuduva `tooted` kataloogi korral jäi ostukorv muutmata, kuid `script.js` tekitas käsitlemata `ReferenceError`-i.
+- Need tulemused kirjeldavad olemasoleva staatilise ostukorvikoodi käitumist, mitte Supabase'i päris laadimist; poe Supabase'i ühendust pole veel lisatud.
+- Test kasutas ainult iframe'i mälusimulatsiooni. Kasutaja päris brauseri ostukorvi, Supabase'i andmeid ega RLS-reegleid ei muudetud. Põhipoe failid jäid muutmata.
+- `git diff --check` läbis ning testfaili eraldi whitespace-kontroll oli korras. JavaScript käivitati brauseris; Node.js pole saadaval.
+- Järgmine samm: küsida enne põhipoe ostukorvikoodi muutmist eraldi kinnitus ning seejärel parandada alglaadimise automaatne salvestus ja kataloogi vea käsitlemine.

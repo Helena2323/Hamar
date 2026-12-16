@@ -341,3 +341,14 @@ Järgmine samm: täiustada avalehe tutvustusala ja lisada küünlafoto.
 - Brauseri kontrollis ei laaditud fixture-režiimis väliseid ressursse. Tavarežiim päris Supabase'i ühendusega töötas edasi ja teatas, et avaldatud tooteid pole.
 - Testid ei kirjutanud `localStorage`-isse ega muutnud andmebaasi, RLS-reegleid või põhipoe faile. Node.js pole saadaval; fixture'id käivitati brauseris.
 - Järgmine samm: kasutaja saab samu juhtumeid Live Serveris käivitada parameetritega `fixture=valid`, `fixture=invalid-price` ja `fixture=duplicate-code`; tavarežiimi kontrolliks avada leht parameetrita.
+
+## Ostukorvi isoleeritud testlahendus – 16.12.2026
+
+- Eesmärk: testida olemasoleva ostukorvikoodi salvestamist ja taastamist muutmata põhipoe faile või kasutaja päris brauseri ostukorvi.
+- Lisati `ostukorv-test.html`, mis käivitab olemasoleva `script.js` eraldi iframe'is. Enne skripti laadimist asendatakse iframe'i `localStorage` mälusimulatsiooniga ning kontrollitakse, et asendus õnnestus. Test kasutab fikseeritud katalooginäiteid; Supabase'i ega sõltuvusi ei laadita.
+- Brauseritulemus: 3 testi läbisid ja 5 ebaõnnestusid. Läbisid olemasoleva kolme koodiga ostukorvi taastamine, ostukorvi puutumatuna hoidmine kataloogi laadimise tõrke korral ning kasutaja lisamistoimingu salvestamine ja hilisem taastamine.
+- Ebaõnnestusid alglaadimise kirjutuskeeld (tehti üks `setItem`), tühja kataloogi säilitamine (ostukorv kirjutati `{}`-ks), puuduva kataloogiga käitusvea vältimine (`tooted is not defined`), osalise kataloogi korral kõigi koodide säilitamine ning vigase JSON-i säilitamine (see asendati `{}`-ga).
+- Laadimistõrke simulatsioon jättis mälus salvestatud JSON-i puutumata, kuid olemasolev `script.js` tekitas käsitlemata käitusvea. See ei ole tõend päris Supabase'i laadimisvea käsitlemise kohta, sest põhipood ei kasuta veel Supabase'i.
+- Testid ei kasutanud ega muutnud päris brauseri `localStorage`-it, andmebaasi ega RLS-reegleid. `index.html`, `script.js`, `style.css` ja `tooted.js` jäid muutmata.
+- Kontrollid: fixture-harness käivitati brauseris; `git diff --check` läbis ning uues testfailis ei leitud rea lõpu tühikuid. Node.js pole saadaval, kuid brauser laadis ja käivitas testitud JavaScripti.
+- Järgmine samm: enne poe ühendamist kavandada ostukorvi alglaadimise ja salvestamise eraldamine ning küsida selleks kasutaja kinnitus.
